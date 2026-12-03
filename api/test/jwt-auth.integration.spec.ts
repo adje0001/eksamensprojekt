@@ -100,6 +100,11 @@ describe('JWT auth (integration)', () => {
       ['get', '/conversations/1'],
       ['patch', '/conversations/1'],
       ['delete', '/conversations/1'],
+
+      ['post', '/conversations/1/messages'],
+      ['get', '/conversations/1/messages'],
+      ['patch', '/conversations/1/messages/1'],
+      ['delete', '/conversations/1/messages/1'],
     ] as const;
 
     it.each(routes)('%s %s without a token returns 401', async (method, path) => {
