@@ -21,9 +21,13 @@ check() {
   fi
 }
 
-# Succeeds if nothing answers on <host> <port> within 3 seconds
+# Succeeds if nothing answers on <host> <port> within 3 seconds.
+# UFW drops the packets (no reply), so nc must give up on the connection itself.
+# macOS nc ignores -w while connecting and would wait about 75 seconds: it needs -G.
 port_closed() {
-  ! nc -z -w 3 "$1" "$2"
+  local timeout=(-w 3)
+  [ "$(uname)" = "Darwin" ] && timeout=(-G 3)
+  ! nc -z "${timeout[@]}" "$1" "$2"
 }
 
 from_outside() {

@@ -133,6 +133,10 @@ scripts/verify-prod.sh <server-ip>
 sudo scripts/verify-prod.sh --on-server
 ```
 
+The check from outside takes under 15 seconds, also from a Mac. UFW drops packets to closed
+ports without replying, so the script gives up after 3 seconds per port (`nc -G 3` on macOS,
+`nc -w 3` on Linux).
+
 | Where | Check |
 | --- | --- |
 | Outside | The web app answers on `http://<server>/login` |
