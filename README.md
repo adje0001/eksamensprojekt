@@ -50,13 +50,17 @@ cd api && npm run dev
 | `mobile/` | React Native + Expo app, runs with `npm start` and Expo Go | Talks only to the API. See [mobile/README.md](mobile/README.md) |
 
 ## Checks on every pull request
-`.github/workflows/ci.yml` runs six jobs. All must pass before merge.
+`.github/workflows/ci.yml` runs seven jobs. All must pass before merge.
 1. **API:** lint, typecheck, unit and integration tests, build.
 2. **Database:** creates the roles, runs migrations, seeds, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
 3. **Web:** lint, typecheck, build.
 4. **Mobile:** lint, typecheck, `expo-doctor`.
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
 6. **Docker:** builds the image and checks it runs as non-root.
+7. **Production:** checks that `docker-compose.prod.yml` is valid and that only `web` publishes a port, then builds the web image and checks it runs as non-root.
+
+## Production
+The whole system runs on a Hetzner VPS with `docker-compose.prod.yml`: Postgres, migrations, API and the web app. Only the web app publishes a port (80). The runbook, with install, deploy, backup and checks, is in [docs/deploy.md](docs/deploy.md).
 
 ## Branch protection on `main`
 GitHub enforces our GitHub Flow with a ruleset called **Protect main** (Settings → Rules). It applies to everyone, including repo admins. There is no bypass.
