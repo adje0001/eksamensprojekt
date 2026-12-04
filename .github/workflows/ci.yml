@@ -186,3 +186,28 @@ jobs:
       - run: docker build -t chatapp-api ./api
       - name: Image runs as non-root
         run: test "$(docker run --rm chatapp-api whoami)" = "node"
+
+  # 7. Production: docker-compose.prod.yml is valid and the web image builds
+  prod:
+    name: Production compose and web image
+    runs-on: ubuntu-latest
+    env:
+      # Dummy values, only so compose can check the file. Not real secrets.
+      POSTGRES_PASSWORD: dummy
+      DB_ADMIN_PASSWORD: dummy
+      DB_APP_PASSWORD: dummy
+      JWT_SECRET: dummy
+      API_URL: http://api:3000
+      COOKIE_SECURE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production compose file is valid
+        run: docker compose -f docker-compose.prod.yml config --quiet
+      - name: Only web publishes a port (db and api stay on the Docker network)
+        run: |
+          published=$(docker compose -f docker-compose.prod.yml config --format json \
+            | jq -c '[.services | to_entries[] | select(.value.ports) | .key]')
+          test "$published" = '["web"]' || { echo "::error::Published ports: $published"; exit 1; }
+      - run: docker build -t chatapp-web ./web
+      - name: Web image runs as non-root
+        run: test "$(docker run --rm chatapp-web whoami)" = "node"

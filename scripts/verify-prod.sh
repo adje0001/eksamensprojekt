@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Checks a production deploy (docker-compose.prod.yml). See docs/deploy.md.
+#
+# From your own computer:          scripts/verify-prod.sh <server-address>
+# On the server, in the repo folder: sudo scripts/verify-prod.sh --on-server
+#
+# Prints OK or FAIL per check and exits with 1 if any check failed.
+set -uo pipefail
+
+failures=0
+
+# check "<description>" <command...>: OK if the command succeeds
+check() {
+  local description=$1
+  shift
+  if "$@" >/dev/null 2>&1; then
+    echo "OK    $description"
+  else
+    echo "FAIL  $description"
+    failures=$((failures + 1))
+  fi
+}
+
+# Succeeds if nothing answers on <host> <port> within 3 seconds
+port_closed() {
+  ! nc -z -w 3 "$1" "$2"
+}
+
+from_outside() {
+  local host=$1
+  echo "Checks from outside the server"
+  check "web app answers on http://<server>/login" curl -sf -o /dev/null --max-time 10 "http://$host/login"
+  check "Postgres (5432) is not reachable from outside" port_closed "$host" 5432
+  check "API (3000) is not reachable from outside" port_closed "$host" 3000
+}
+
+on_server() {
+  cd "$(dirname "$0")/.." || exit 1
+  local compose=(docker compose -f docker-compose.prod.yml)
+
+  # psql as <role> inside the db container. Prints only the value (-tA).
+  sql() {
+    "${compose[@]}" exec -T db psql -U "$1" -d chatapp -v ON_ERROR_STOP=1 -tA -c "$2"
+  }
+  # Succeeds only if chat_app is refused because it does not own the table.
+  # Any other error (e.g. the table is missing) does not count as a pass.
+  drop_is_denied() {
+    local output
+    output=$(sql chat_app "DROP TABLE messages" 2>&1)
+    [[ $output == *"must be owner of table messages"* ]]
+  }
+  no_claude_ro() {
+    [ -z "$(sql postgres "SELECT 1 FROM pg_roles WHERE rolname = 'claude_ro'")" ]
+  }
+  # Succeeds if the service's container has no ports published on the host at all
+  no_published_ports() {
+    local id
+    id=$("${compose[@]}" ps -q "$1") && [ -n "$id" ] &&
+      [ "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$id")" = "0" ]
+  }
+  all_running() {
+    [ "$("${compose[@]}" ps --status running --services | sort | tr '\n' ' ')" = "api db web " ]
+  }
+
+  echo "Checks on the server"
+  check "db, api and web are running" all_running
+  check "web reaches the API over the Docker network" \
+    "${compose[@]}" exec -T web wget -qO- http://api:3000/health
+  check "chat_app can read data" sql chat_app "SELECT count(*) FROM users"
+  check "chat_app cannot drop a table (least privilege)" drop_is_denied
+  check "dev-only role claude_ro does not exist" no_claude_ro
+  check "db publishes no ports" no_published_ports db
+  check "api publishes no ports" no_published_ports api
+}
+
+case "${1:-}" in
+  "") echo "Usage: $0 <server-address> | --on-server" >&2; exit 2 ;;
+  --on-server) on_server ;;
+  *) from_outside "$1" ;;
+esac
+
+echo
+if [ "$failures" -eq 0 ]; then
+  echo "All checks passed"
+else
+  echo "$failures check(s) failed"
+  exit 1
+fi
