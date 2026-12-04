@@ -1,0 +1,203 @@
+Pager usage is off.
+VACUUM
+BEGIN
+INSERT 0 100000
+ANALYZE
+ total_messages | table_pages 
+----------------+-------------
+         100045 |         925
+(1 row)
+
+DROP INDEX
+
+############ Part A: active conversation 13 (about 5,000 messages, many new) ############
+
+=== A1: no index ===
+                                                       QUERY PLAN                                                       
+------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2343.39..2343.51 rows=50 width=40) (actual time=8.594..8.602 rows=50 loops=1)
+   Buffers: shared hit=925
+   ->  Sort  (cost=2343.39..2356.02 rows=5052 width=40) (actual time=8.593..8.596 rows=50 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 28kB
+         Buffers: shared hit=925
+         ->  Seq Scan on messages  (cost=0.00..2175.56 rows=5052 width=40) (actual time=0.010..7.831 rows=5004 loops=1)
+               Filter: (conversation_id = 13)
+               Rows Removed by Filter: 95041
+               Buffers: shared hit=925
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.219 ms
+ Execution Time: 8.623 ms
+(14 rows)
+
+CREATE INDEX
+=== A2: (conversation_id) ===
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1215.42..1215.54 rows=50 width=40) (actual time=2.520..2.528 rows=50 loops=1)
+   Buffers: shared hit=925 read=6
+   ->  Sort  (cost=1215.42..1228.05 rows=5052 width=40) (actual time=2.519..2.522 rows=50 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 28kB
+         Buffers: shared hit=925 read=6
+         ->  Bitmap Heap Scan on messages  (cost=59.45..1047.60 rows=5052 width=40) (actual time=0.590..2.025 rows=5004 loops=1)
+               Recheck Cond: (conversation_id = 13)
+               Heap Blocks: exact=925
+               Buffers: shared hit=925 read=6
+               ->  Bitmap Index Scan on idx_test  (cost=0.00..58.18 rows=5052 width=0) (actual time=0.499..0.499 rows=5004 loops=1)
+                     Index Cond: (conversation_id = 13)
+                     Buffers: shared read=6
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.228 ms
+ Execution Time: 2.545 ms
+(17 rows)
+
+DROP INDEX
+CREATE INDEX
+=== A3: (conversation_id, created_at DESC) ===
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..38.64 rows=50 width=40) (actual time=0.134..0.177 rows=50 loops=1)
+   Buffers: shared hit=9 read=4
+   ->  Index Scan using idx_test on messages  (cost=0.42..3862.91 rows=5052 width=40) (actual time=0.133..0.170 rows=50 loops=1)
+         Index Cond: (conversation_id = 13)
+         Buffers: shared hit=9 read=4
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.127 ms
+ Execution Time: 0.227 ms
+(9 rows)
+
+DROP INDEX
+CREATE INDEX
+=== A4: (created_at DESC, conversation_id) ===
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..40.01 rows=50 width=40) (actual time=0.038..0.082 rows=50 loops=1)
+   Buffers: shared hit=9 read=6
+   ->  Index Scan using idx_test on messages  (cost=0.42..4000.73 rows=5052 width=40) (actual time=0.037..0.077 rows=50 loops=1)
+         Index Cond: (conversation_id = 13)
+         Buffers: shared hit=9 read=6
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.236 ms
+ Execution Time: 0.092 ms
+(9 rows)
+
+DROP INDEX
+INSERT 0 1
+INSERT 0 5
+ANALYZE
+
+############ Part B: quiet conversation (5 messages, one year old) ############
+
+=== B1: no index ===
+                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2175.65..2175.66 rows=3 width=40) (actual time=6.430..6.432 rows=5 loops=1)
+   Buffers: shared hit=925
+   ->  Sort  (cost=2175.65..2175.66 rows=3 width=40) (actual time=6.429..6.430 rows=5 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=925
+         ->  Seq Scan on messages  (cost=0.00..2175.62 rows=3 width=40) (actual time=6.421..6.422 rows=5 loops=1)
+               Filter: (conversation_id = 109)
+               Rows Removed by Filter: 100045
+               Buffers: shared hit=925
+ Planning:
+   Buffers: shared hit=28
+ Planning Time: 0.165 ms
+ Execution Time: 6.475 ms
+(14 rows)
+
+CREATE INDEX
+=== B2: (conversation_id) ===
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=15.86..15.87 rows=3 width=40) (actual time=0.070..0.072 rows=5 loops=1)
+   Buffers: shared hit=1 read=2
+   ->  Sort  (cost=15.86..15.87 rows=3 width=40) (actual time=0.070..0.070 rows=5 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=1 read=2
+         ->  Bitmap Heap Scan on messages  (cost=4.32..15.84 rows=3 width=40) (actual time=0.064..0.065 rows=5 loops=1)
+               Recheck Cond: (conversation_id = 109)
+               Heap Blocks: exact=1
+               Buffers: shared hit=1 read=2
+               ->  Bitmap Index Scan on idx_test  (cost=0.00..4.32 rows=3 width=0) (actual time=0.059..0.059 rows=5 loops=1)
+                     Index Cond: (conversation_id = 109)
+                     Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.108 ms
+ Execution Time: 0.084 ms
+(17 rows)
+
+DROP INDEX
+CREATE INDEX
+=== B3: (conversation_id, created_at DESC) ===
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=15.99..16.00 rows=3 width=40) (actual time=0.057..0.059 rows=5 loops=1)
+   Buffers: shared hit=1 read=3
+   ->  Sort  (cost=15.99..16.00 rows=3 width=40) (actual time=0.056..0.057 rows=5 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=1 read=3
+         ->  Bitmap Heap Scan on messages  (cost=4.44..15.97 rows=3 width=40) (actual time=0.048..0.050 rows=5 loops=1)
+               Recheck Cond: (conversation_id = 109)
+               Heap Blocks: exact=1
+               Buffers: shared hit=1 read=3
+               ->  Bitmap Index Scan on idx_test  (cost=0.00..4.44 rows=3 width=0) (actual time=0.030..0.030 rows=5 loops=1)
+                     Index Cond: (conversation_id = 109)
+                     Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.174 ms
+ Execution Time: 0.077 ms
+(17 rows)
+
+DROP INDEX
+CREATE INDEX
+=== B4: (created_at DESC, conversation_id) ===
+                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2175.65..2175.66 rows=3 width=40) (actual time=6.876..6.879 rows=5 loops=1)
+   Buffers: shared hit=925
+   ->  Sort  (cost=2175.65..2175.66 rows=3 width=40) (actual time=6.875..6.876 rows=5 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=925
+         ->  Seq Scan on messages  (cost=0.00..2175.62 rows=3 width=40) (actual time=6.867..6.868 rows=5 loops=1)
+               Filter: (conversation_id = 109)
+               Rows Removed by Filter: 100045
+               Buffers: shared hit=925
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.247 ms
+ Execution Time: 6.899 ms
+(14 rows)
+
+SET
+=== B4 forced: (created_at DESC, conversation_id), enable_seqscan = off ===
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..2310.32 rows=3 width=40) (actual time=4.922..4.926 rows=5 loops=1)
+   Buffers: shared hit=1 read=386
+   ->  Index Scan using idx_test on messages  (cost=0.42..2310.32 rows=3 width=40) (actual time=4.921..4.924 rows=5 loops=1)
+         Index Cond: (conversation_id = 109)
+         Buffers: shared hit=1 read=386
+ Planning Time: 0.090 ms
+ Execution Time: 4.940 ms
+(7 rows)
+
+RESET
+ index_pages | table_pages 
+-------------+-------------
+         388 |         925
+(1 row)
+
+ROLLBACK
+VACUUM
