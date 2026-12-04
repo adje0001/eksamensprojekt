@@ -69,7 +69,7 @@ GitHub enforces our GitHub Flow with a ruleset called **Protect main** (Settings
 | --- | --- |
 | Require a pull request | Nobody can push straight to `main`. Every change goes through a `feature/`, `fix/` or `chore/` branch and a PR |
 | 1 approving review | Another group member must approve the PR. You cannot approve your own PR |
-| Required status checks | All six CI jobs, including the E2E tests, must be green before the merge button works |
+| Required status checks | All seven CI jobs, including the E2E tests and the production checks, must be green before the merge button works |
 | Block force pushes | The history of `main` cannot be rewritten |
 | Block deletion | `main` cannot be deleted |
 
