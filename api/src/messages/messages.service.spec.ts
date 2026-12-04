@@ -135,7 +135,8 @@ describe('MessagesService', () => {
     ] as Message[];
 
     participantsRepository.findOne.mockImplementation(async () => participant);
-    messagesRepository.find.mockImplementation(async () => messages);
+    // The repository returns newest first, the service returns oldest first
+    messagesRepository.find.mockImplementation(async () => [...messages].reverse());
 
     const result = await service.findAllForConversation(3, 7);
 
@@ -151,8 +152,10 @@ describe('MessagesService', () => {
         conversationId: 3,
       },
       order: {
-        createdAt: 'ASC',
+        createdAt: 'DESC',
+        id: 'DESC',
       },
+      take: 50,
     });
 
     expect(result).toEqual(messages);

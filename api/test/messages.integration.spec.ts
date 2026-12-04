@@ -208,6 +208,40 @@ describe('Messages endpoints (integration)', () => {
     ]);
   });
 
+  it('returns only the 50 newest messages, oldest first', async () => {
+    const creator = await createUser('Creator');
+    const participant = await createUser('Participant');
+
+    const conversation = await http()
+      .post('/conversations')
+      .set('Authorization', `Bearer ${creator.token}`)
+      .send({
+        isGroup: false,
+        participantIds: [participant.id],
+      });
+
+    expect(conversation.status).toBe(201);
+
+    // 51 messages, one minute apart, so "Besked 1" is the oldest and must be left out
+    await db.query(
+      `
+        INSERT INTO messages (conversation_id, sender_id, body, created_at)
+        SELECT $1, $2, 'Besked ' || n, now() - (51 - n) * interval '1 minute'
+        FROM generate_series(1, 51) AS n
+      `,
+      [conversation.body.id, creator.id],
+    );
+
+    const response = await http()
+      .get(`/conversations/${conversation.body.id}/messages`)
+      .set('Authorization', `Bearer ${participant.token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(50);
+    expect(response.body[0].body).toBe('Besked 2');
+    expect(response.body[49].body).toBe('Besked 51');
+  });
+
   it('allows only the sender to update a message', async () => {
     const creator = await createUser('Creator');
     const participant = await createUser('Participant');

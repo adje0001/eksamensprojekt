@@ -6,6 +6,8 @@ import { CreateMessageDto } from './dto/create-message.dto.js';
 import { UpdateMessageDto } from './dto/update-message.dto.js';
 import { Message } from './entities/message.entity.js';
 
+const LATEST_MESSAGES = 50;
+
 @Injectable()
 export class MessagesService {
   constructor(
@@ -31,14 +33,21 @@ export class MessagesService {
   async findAllForConversation(conversationId: number, userId: number): Promise<Message[]> {
     await this.ensureParticipant(conversationId, userId);
 
-    return this.messagesRepository.find({
+    // Newest messages first, so Postgres can use the (conversation_id, created_at DESC) index
+    // and stop after LATEST_MESSAGES rows. Reversed so the client gets them oldest first.
+    const newest = await this.messagesRepository.find({
       where: {
         conversationId,
       },
+      // id breaks ties when two messages share the same created_at
       order: {
-        createdAt: 'ASC',
+        createdAt: 'DESC',
+        id: 'DESC',
       },
+      take: LATEST_MESSAGES,
     });
+
+    return newest.reverse();
   }
 
   async update(
