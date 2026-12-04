@@ -33,6 +33,9 @@ The server was set up after "E26 DE Ubuntu_Hetzner_VPS_Student_Handout", parts 1
 SSH key login, no root login, UFW enabled, unattended-upgrades. There is no domain, so the
 app runs over HTTP on the server's IP address.
 
+The server runs Ubuntu 26.04 LTS. The handout is written for 24.04, but Docker's apt
+repository supports 26.04 and the commands below work unchanged.
+
 All commands below run on the server as your normal user, from the repo folder unless stated.
 Docker runs with `sudo`: the handout recommends not adding the user to the `docker` group,
 because that group gives root access without a password.
@@ -92,6 +95,25 @@ Filling in `.env`:
   value for each, made with `openssl rand -hex 32`. Never reuse the dev values.
 - `API_URL=http://api:3000` and `COOKIE_SECURE=false`: keep as in the example (see Known limitations).
 
+Alternative to `nano`, used on our server: create `.env` with random values in one go, so
+nobody ever sees the secrets on screen. Run it instead of the `cp` and `nano` lines:
+
+```bash
+umask 077          # the new file is readable only by your user
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+DB_ADMIN_PASSWORD=$(openssl rand -hex 32)
+DB_APP_PASSWORD=$(openssl rand -hex 32)
+JWT_SECRET=$(openssl rand -hex 32)
+API_URL=http://api:3000
+COOKIE_SECURE=false
+EOF
+chmod 600 .env
+```
+
+`EOF` is not quoted, so the shell runs each `$(openssl rand -hex 32)` and writes the result
+into the file.
+
 Compose stops with `required variable ... is missing a value` if a value is empty.
 
 The database passwords are set only on the first start, when the volume is empty. Changing
@@ -121,8 +143,8 @@ sudo scripts/verify-prod.sh --on-server
 | Server | The dev-only role `claude_ro` does not exist |
 | Server | `db` and `api` publish no ports |
 
-Example output (the server part from a local rehearsal with the same compose file). Replace it
-with the output from the real server after the first deploy, without the IP address:
+Output from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1, 4 December 2026).
+The server address is replaced by `<server-ip>`:
 
 ```
 $ sudo scripts/verify-prod.sh --on-server

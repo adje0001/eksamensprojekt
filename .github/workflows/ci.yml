@@ -191,21 +191,17 @@ jobs:
   prod:
     name: Production compose and web image
     runs-on: ubuntu-latest
-    env:
-      # Dummy values, only so compose can check the file. Not real secrets.
-      POSTGRES_PASSWORD: dummy
-      DB_ADMIN_PASSWORD: dummy
-      DB_APP_PASSWORD: dummy
-      JWT_SECRET: dummy
-      API_URL: http://api:3000
-      COOKIE_SECURE: "false"
     steps:
       - uses: actions/checkout@v4
-      - name: Production compose file is valid
-        run: docker compose -f docker-compose.prod.yml config --quiet
+      - name: Env file from .env.production.example with dummy secrets
+        # Empty values become "dummy". Not real secrets. No other values are set, so if the
+        # example misses a key the compose file needs, the next step fails.
+        run: sed 's/^\([A-Z_]*\)=$/\1=dummy/' .env.production.example > prod-ci.env
+      - name: Production compose file is valid with the example's keys
+        run: docker compose -f docker-compose.prod.yml --env-file prod-ci.env config --quiet
       - name: Only web publishes a port (db and api stay on the Docker network)
         run: |
-          published=$(docker compose -f docker-compose.prod.yml config --format json \
+          published=$(docker compose -f docker-compose.prod.yml --env-file prod-ci.env config --format json \
             | jq -c '[.services | to_entries[] | select(.value.ports) | .key]')
           test "$published" = '["web"]' || { echo "::error::Published ports: $published"; exit 1; }
       - run: docker build -t chatapp-web ./web
