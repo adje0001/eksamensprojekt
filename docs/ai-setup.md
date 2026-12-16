@@ -10,7 +10,7 @@ The whole group uses the same Claude Code setup. It is committed to the repo, so
 | `.claude/hooks/lint.sh` | Runs ESLint --fix after every file Claude edits |
 | `.claude/hooks/log-prompt.sh` | Logs every prompt to `.claude/logs/prompts.jsonl` (git-ignored, per person) |
 | `.claude/skills/feature/` | `/feature`: user story, acceptance tests, branch, tests, code, review, PR |
-| `.claude/skills/migration/` | `/migration`: TypeORM migration, seed update, EXPLAIN ANALYZE |
+| `.claude/skills/migration/` | `/migration`: TypeORM migration |
 | `.claude/skills/pr/` | `/pr`: opens a PR with the team template |
 | `.claude/agents/reviewer.md` | Read-only reviewer for security and missing tests |
 | `.mcp.json` | MCP servers shared by the group (Playwright) |

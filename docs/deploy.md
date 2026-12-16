@@ -22,7 +22,6 @@ only be reached by the other containers.
 What is different from dev:
 
 - `02-claude-readonly.sql` does not run. The role `claude_ro` has a known password and is dev only.
-- The seed does not run automatically. All seed users share one known password.
 - All services restart on their own (`restart: unless-stopped`), also after a server reboot.
   `migrate` is the exception: it is a one-off job.
 - The project name is `chatapp-prod`, so a local test never touches the dev containers or the dev volume.
@@ -173,19 +172,6 @@ OK    API (3000) is not reachable from outside
 
 All checks passed
 ```
-
-## Optional: demo data
-
-The seed fills the database with 20 users, conversations and messages. Run it once, by hand:
-
-```bash
-sudo docker compose -f docker-compose.prod.yml exec -T db \
-  psql -U chat_admin -d chatapp -v ON_ERROR_STOP=1 < db/seed/seed.sql
-```
-
-> **Warning:** the seed starts with `TRUNCATE`, so it **deletes all existing users,
-> conversations and messages**. And every seed user has the same password, which is in the
-> repo (`db/seed/seed.sql`). Fine for an exam demo, not for real users.
 
 ## Update to a new version
 

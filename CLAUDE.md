@@ -10,7 +10,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Skeleton only
 - Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Skeleton only
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
-- Database: PostgreSQL 17 + TypeORM. Alternative design: MongoDB in `db/mongo/`
+- Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)
 - Version control: GitHub + GitHub Flow
 - CI: GitHub Actions (`.github/workflows/ci.yml`): lint, typecheck, test, build, migrations, Docker build
@@ -36,11 +36,9 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `api/src/app.module.ts`: root module, imports every feature module and the DB connection
 - `api/src/<feature>/`: one folder per feature: `<feature>.module.ts`, `.controller.ts`, `.service.ts`, `entities/<name>.entity.ts`, `dto/`, and `.spec.ts` unit tests next to the code
 - `api/src/migrations/`: TypeORM migrations. The source of truth for the schema
-- `api/src/db/`: DB config, app options (chat_app), admin data source (chat_admin, CLI only), seed script
+- `api/src/db/`: DB config, app options (chat_app), admin data source (chat_admin, CLI only)
 - `api/test/`: integration tests (`*.integration.spec.ts`, Nest app over HTTP with Supertest)
 - `db/init/`: runs once in the Postgres container. Creates roles only, never tables
-- `db/seed/seed.sql`: test data
-- `db/queries.sql`, `db/mongo/`: DB2 example queries and the MongoDB alternative design
 - `web/app/`: Next.js routes. One folder per route with `page.tsx` (and `layout.tsx` where needed)
 - `mobile/src/app/`: Expo Router screens, one file per screen. Other mobile code goes in `mobile/src/`, outside `app/`
 - `web/AGENTS.md`, `mobile/AGENTS.md`: written by the frameworks. Read before changing that app. Keep them
@@ -61,7 +59,6 @@ API:
 - Tests: `npm test` (all), `npm run test:unit`, `npm run test:integration`
 - New migration from entity changes: `npm run migration:generate -- src/migrations/<Name>`
 - Run / revert / list migrations: `npm run migration:run`, `npm run migration:revert`, `npm run migration:show`
-- Seed: `npm run seed`
 
 ## NestJS conventions (match what the course teaches)
 
@@ -89,7 +86,6 @@ Applies to all code: TypeScript, SQL, Docker, YAML and shell.
 - The schema lives in TypeORM migrations only. Never use `synchronize: true`. Never add tables in `db/init/`.
 - Never edit a migration that has been merged to main. Write a new one.
 - Entities and migrations must match. CI fails on drift.
-- Seed data: at least 20 realistic rows per entity, with relationships (DB2 requirement).
 - Use parameterised queries only. Never build SQL with string interpolation.
 - Wrap multi-step writes that must succeed together in `dataSource.transaction()`.
 - Add an index on columns used for filtering. DESC or other special indexes go in the migration by hand, with `@Index(name, { synchronize: false })` on the entity.
@@ -101,7 +97,7 @@ Applies to all code: TypeScript, SQL, Docker, YAML and shell.
 
 ## Database roles
 
-- `chat_admin`: owns the schema. Used only by migrations and the seed (`api/src/db/admin-data-source.ts`).
+- `chat_admin`: owns the schema. Used only by migrations (`api/src/db/admin-data-source.ts`).
 - `chat_app`: used by the running API (`api/src/db/data-source.ts`). Data only, no DDL. Gets rights on new tables automatically via default privileges.
 - `claude_ro`: read-only, dev database only. Used by the Postgres MCP server.
 

@@ -30,9 +30,9 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
 
-  # 2. Database: roles, migrations, seed and least privilege, against a real Postgres
+  # 2. Database: roles, migrations and least privilege, against a real Postgres
   database:
-    name: Database roles, migrations and seed
+    name: Database roles and migrations
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -73,9 +73,6 @@ jobs:
         working-directory: api
       - name: Run migrations as chat_admin
         run: npm run migration:run
-        working-directory: api
-      - name: Seed test data
-        run: npm run seed
         working-directory: api
       - name: Integration tests (API over HTTP against this database)
         run: npm run test:integration

@@ -27,13 +27,6 @@ docker compose up --build         # Postgres, migrations and API
 - API: http://localhost:3000/health returns `{"status":"ok"}`
 - Postgres: `localhost:5433`, database `chatapp`
 
-Seed test data (20 users, 20 conversations, 45 messages). All test users have the password `password123`:
-```bash
-cd api
-npm install
-npm run seed
-```
-
 Run the API on your own computer instead of in Docker:
 ```bash
 docker compose up -d db migrate   # only the database and migrations
@@ -52,7 +45,7 @@ cd api && npm run dev
 ## Checks on every pull request
 `.github/workflows/ci.yml` runs seven jobs. All must pass before merge.
 1. **API:** lint, typecheck, unit and integration tests, build.
-2. **Database:** creates the roles, runs migrations, seeds, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
+2. **Database:** creates the roles, runs migrations, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
 3. **Web:** lint, typecheck, build.
 4. **Mobile:** lint, typecheck, `expo-doctor`.
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
