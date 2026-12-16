@@ -232,6 +232,7 @@ describe('MessagesService', () => {
     );
 
     expect(result).toEqual(savedMessage);
+    expect(realtime.sendToConversation).toHaveBeenCalledWith(3, 'message.updated', savedMessage);
   });
 
   it('does not allow another participant to update the message', async () => {

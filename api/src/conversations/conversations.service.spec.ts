@@ -143,6 +143,11 @@ describe('ConversationsService', () => {
 
     expect(participantsRepository.save).toHaveBeenCalledWith(participants);
     expect(result).toEqual(conversation);
+    expect(realtime.sendToUsers).toHaveBeenCalledWith(
+      [1, 2, 3],
+      'conversation.created',
+      conversation,
+    );
   });
 
   it('rejects a direct conversation with more than one other participant', async () => {
@@ -239,6 +244,7 @@ describe('ConversationsService', () => {
     participantsRepository.save.mockRejectedValue(new Error('Participant save failed'));
 
     await expect(service.create(1, dto)).rejects.toThrow('Participant save failed');
+    expect(realtime.sendToUsers).not.toHaveBeenCalled();
 
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(conversationsRepository.save).toHaveBeenCalledWith(conversation);
@@ -422,6 +428,7 @@ describe('ConversationsService', () => {
     });
 
     expect(result.title).toBe('Ny titel');
+    expect(realtime.sendToConversation).toHaveBeenCalledWith(10, 'conversation.updated', result);
   });
 
   it('rejects updating a conversation the user did not create', async () => {
@@ -432,6 +439,7 @@ describe('ConversationsService', () => {
     );
 
     expect(conversationsRepository.save).not.toHaveBeenCalled();
+    expect(realtime.sendToConversation).not.toHaveBeenCalled();
   });
 
   it('deletes a conversation created by the current user', async () => {

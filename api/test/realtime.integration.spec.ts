@@ -29,16 +29,13 @@ describe('Realtime events (integration)', () => {
     return { id: signup.body.id as number, token: login.body.accessToken as string };
   };
 
-  // Resolves when the socket is connected, or when the server disconnects it
+  // Resolves when the socket is connected, or when the server refuses it
   const connect = (token?: string) =>
     new Promise<Socket>((resolve) => {
-      const socket = io(url, { auth: { token }, transports: ['websocket'] });
+      const socket = io(url, { auth: { token }, transports: ['websocket'], reconnection: false });
       sockets.push(socket);
-      socket.on('connect', () => {
-        // The server joins the user's room after connecting. Give it a moment.
-        setTimeout(() => resolve(socket), 100);
-      });
-      socket.on('disconnect', () => resolve(socket));
+      socket.on('connect', () => resolve(socket));
+      socket.on('connect_error', () => resolve(socket));
     });
 
   // Collects every event a socket receives, so a test can check what did (not) arrive
