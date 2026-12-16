@@ -5,6 +5,7 @@ import { ConversationsService } from './conversations.service.js';
 import { Conversation } from './entities/conversation.entity.js';
 import { ConversationParticipant } from './entities/conversation-participant.entity.js';
 import { DataSource, DeleteResult, FindManyOptions, FindOneOptions } from 'typeorm';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 describe('ConversationsService', () => {
   let service: ConversationsService;
@@ -41,6 +42,12 @@ describe('ConversationsService', () => {
           options: FindOneOptions<ConversationParticipant>,
         ) => Promise<ConversationParticipant | null>
       >(),
+  };
+
+  const realtime = {
+    participantIds: jest.fn<(conversationId: number) => Promise<number[]>>(),
+    sendToUsers: jest.fn(),
+    sendToConversation: jest.fn<() => Promise<void>>(),
   };
 
   const transactionManager = {
@@ -80,6 +87,10 @@ describe('ConversationsService', () => {
         {
           provide: DataSource,
           useValue: dataSource,
+        },
+        {
+          provide: RealtimeGateway,
+          useValue: realtime,
         },
       ],
     }).compile();
@@ -293,7 +304,27 @@ describe('ConversationsService', () => {
       },
     ] as ConversationParticipant[];
 
-    participantsRepository.find.mockResolvedValue(memberships);
+    const participants = [
+      {
+        conversationId: 10,
+        userId: 1,
+        user: { id: 1, firstName: 'Anna', lastName: 'Jensen', email: 'anna@example.com' },
+      },
+      {
+        conversationId: 10,
+        userId: 2,
+        user: { id: 2, firstName: 'Bo', lastName: 'Hansen', email: 'bo@example.com' },
+      },
+      {
+        conversationId: 11,
+        userId: 1,
+        user: { id: 1, firstName: 'Anna', lastName: 'Jensen', email: 'anna@example.com' },
+      },
+    ] as ConversationParticipant[];
+
+    participantsRepository.find
+      .mockResolvedValueOnce(memberships)
+      .mockResolvedValueOnce(participants);
 
     const result = await service.findAllForUser(1);
 
@@ -303,7 +334,27 @@ describe('ConversationsService', () => {
       order: { joinedAt: 'DESC' },
     });
 
-    expect(result).toEqual(conversations);
+    const anna = { id: 1, firstName: 'Anna', lastName: 'Jensen' };
+    expect(result).toEqual([
+      { ...conversations[0], participants: [anna, { id: 2, firstName: 'Bo', lastName: 'Hansen' }] },
+      { ...conversations[1], participants: [anna] },
+    ]);
+  });
+
+  it('never includes participant emails', async () => {
+    const conversation = { id: 10, title: null, isGroup: false } as Conversation;
+    participantsRepository.findOne.mockResolvedValue({ conversation } as ConversationParticipant);
+    participantsRepository.find.mockResolvedValue([
+      {
+        conversationId: 10,
+        userId: 2,
+        user: { id: 2, firstName: 'Bo', lastName: 'Hansen', email: 'bo@example.com' },
+      },
+    ] as ConversationParticipant[]);
+
+    const result = await service.findOneForUser(10, 1);
+
+    expect(result.participants).toEqual([{ id: 2, firstName: 'Bo', lastName: 'Hansen' }]);
   });
 
   it('returns a conversation when the user is a participant', async () => {
@@ -320,6 +371,7 @@ describe('ConversationsService', () => {
     } as ConversationParticipant;
 
     participantsRepository.findOne.mockResolvedValue(membership);
+    participantsRepository.find.mockResolvedValue([]);
 
     const result = await service.findOneForUser(10, 1);
 
@@ -331,7 +383,7 @@ describe('ConversationsService', () => {
       relations: { conversation: true },
     });
 
-    expect(result).toEqual(conversation);
+    expect(result).toEqual({ ...conversation, participants: [] });
   });
 
   it('throws when the user is not a participant', async () => {
@@ -388,12 +440,15 @@ describe('ConversationsService', () => {
       raw: [],
     });
 
+    realtime.participantIds.mockResolvedValue([1, 2]);
+
     await expect(service.remove(10, 1)).resolves.toBeUndefined();
 
     expect(conversationsRepository.delete).toHaveBeenCalledWith({
       id: 10,
       createdById: 1,
     });
+    expect(realtime.sendToUsers).toHaveBeenCalledWith([1, 2], 'conversation.deleted', { id: 10 });
   });
 
   it('rejects deleting a conversation the user did not create', async () => {
@@ -402,11 +457,14 @@ describe('ConversationsService', () => {
       raw: [],
     });
 
+    realtime.participantIds.mockResolvedValue([1, 2]);
+
     await expect(service.remove(10, 2)).rejects.toThrow('Conversation 10 not found');
 
     expect(conversationsRepository.delete).toHaveBeenCalledWith({
       id: 10,
       createdById: 2,
     });
+    expect(realtime.sendToUsers).not.toHaveBeenCalled();
   });
 });

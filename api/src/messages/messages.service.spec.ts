@@ -6,6 +6,7 @@ import { Message } from './entities/message.entity.js';
 import { MessagesService } from './messages.service.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
 import { UpdateMessageDto } from './dto/update-message.dto.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 describe('MessagesService', () => {
   let service: MessagesService;
@@ -22,6 +23,10 @@ describe('MessagesService', () => {
     findOne: jest.fn(),
   };
 
+  const realtime = {
+    sendToConversation: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
 
@@ -35,6 +40,10 @@ describe('MessagesService', () => {
         {
           provide: getRepositoryToken(ConversationParticipant),
           useValue: participantsRepository,
+        },
+        {
+          provide: RealtimeGateway,
+          useValue: realtime,
         },
       ],
     }).compile();
@@ -89,6 +98,7 @@ describe('MessagesService', () => {
 
     expect(messagesRepository.save).toHaveBeenCalledWith(unsavedMessage);
     expect(result).toEqual(savedMessage);
+    expect(realtime.sendToConversation).toHaveBeenCalledWith(3, 'message.created', savedMessage);
   });
 
   it('throws NotFoundException when the sender is not a participant', async () => {
@@ -109,6 +119,7 @@ describe('MessagesService', () => {
 
     expect(messagesRepository.create).not.toHaveBeenCalled();
     expect(messagesRepository.save).not.toHaveBeenCalled();
+    expect(realtime.sendToConversation).not.toHaveBeenCalled();
   });
 
   it('returns the messages when the user is a participant', async () => {
@@ -268,6 +279,10 @@ describe('MessagesService', () => {
       conversationId: 3,
       senderId: 7,
     });
+    expect(realtime.sendToConversation).toHaveBeenCalledWith(3, 'message.deleted', {
+      id: '42',
+      conversationId: 3,
+    });
   });
 
   it('does not allow another participant to delete the message', async () => {
@@ -283,6 +298,7 @@ describe('MessagesService', () => {
     }));
 
     await expect(service.remove(3, '42', 8)).rejects.toThrow('Message not found');
+    expect(realtime.sendToConversation).not.toHaveBeenCalled();
 
     expect(messagesRepository.delete).toHaveBeenCalledWith({
       id: '42',
