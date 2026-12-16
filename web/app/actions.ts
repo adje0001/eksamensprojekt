@@ -1,8 +1,10 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
 import { clearToken, getToken, setToken } from "@/lib/session";
+import type { Conversation, PublicUser } from "@/lib/types";
 
 // What a form shows after a failed or successful submit. values refills the fields
 // (React resets a form after its action runs). Passwords are never sent back.
@@ -49,9 +51,14 @@ export async function logout() {
 
 // Server Actions are public endpoints, so each one reads the token itself and lets the API
 // decide. The user id is never taken from the form: the API takes it from the token.
-export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+async function requireToken() {
   const token = await getToken();
   if (!token) redirect("/login");
+  return token;
+}
+
+export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireToken();
 
   const values = {
     firstName: field(formData, "firstName"),
@@ -66,8 +73,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 }
 
 export async function deleteAccount(): Promise<FormState> {
-  const token = await getToken();
-  if (!token) redirect("/login");
+  const token = await requireToken();
 
   const res = await api("/users/me", { method: "DELETE", token });
   // 401: the token expired. 404: the account is already gone. Either way, log out.
@@ -80,4 +86,115 @@ export async function deleteAccount(): Promise<FormState> {
 
   await clearToken();
   redirect("/login?deleted=1");
+}
+
+// Used by the new conversation form while the user searches, so it returns data, not a FormState
+export async function searchUsers(search: string): Promise<PublicUser[]> {
+  const token = await requireToken();
+  const res = await api(`/users?search=${encodeURIComponent(search)}`, { token });
+  if (res.status === 401) redirect("/login");
+  return res.ok ? res.data : [];
+}
+
+// One other person makes a direct conversation, more make a group. The API checks the rules
+// (a group needs a title and at least two others, the creator is added automatically).
+export async function createConversation(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = await requireToken();
+
+  const participantIds = formData.getAll("participantIds").map(Number);
+  const isGroup = participantIds.length > 1;
+  const title = field(formData, "title");
+  const res = await api("/conversations", {
+    method: "POST",
+    body: { isGroup, participantIds, ...(isGroup && { title }) },
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data), values: { title } };
+
+  const conversation: Conversation = res.data;
+  redirect(`/conversations/${conversation.id}`);
+}
+
+// The ids are bound with .bind() in the page, so they are not form fields.
+// They still come from the browser, so the API checks that the user may change them.
+export async function renameConversation(
+  conversationId: number,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await requireToken();
+  const title = field(formData, "title");
+  const res = await api(`/conversations/${conversationId}`, {
+    method: "PATCH",
+    body: { title },
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data), values: { title } };
+
+  refresh();
+  return { message: "Title saved", values: { title } };
+}
+
+export async function deleteConversation(conversationId: number): Promise<FormState> {
+  const token = await requireToken();
+  const res = await api(`/conversations/${conversationId}`, { method: "DELETE", token });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data) };
+
+  redirect("/");
+}
+
+export async function sendMessage(
+  conversationId: number,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await requireToken();
+  const body = field(formData, "body");
+  const res = await api(`/conversations/${conversationId}/messages`, {
+    method: "POST",
+    body: { body },
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  // Keep the text on an error, so the user does not lose what they wrote
+  if (!res.ok) return { error: errorMessage(res.data), values: { body } };
+
+  refresh();
+  return {};
+}
+
+export async function editMessage(
+  conversationId: number,
+  messageId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await requireToken();
+  const body = field(formData, "body");
+  const res = await api(`/conversations/${conversationId}/messages/${messageId}`, {
+    method: "PATCH",
+    body: { body },
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data), values: { body } };
+
+  refresh();
+  return { message: "Saved" };
+}
+
+export async function deleteMessage(conversationId: number, messageId: string): Promise<FormState> {
+  const token = await requireToken();
+  const res = await api(`/conversations/${conversationId}/messages/${messageId}`, {
+    method: "DELETE",
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data) };
+
+  refresh();
+  return {};
 }

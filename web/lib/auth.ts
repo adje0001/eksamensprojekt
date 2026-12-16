@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { api } from "./api";
 import { getToken } from "./session";
 
@@ -15,6 +15,20 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   const res = await api("/users/me", { token });
   if (res.status === 401 || res.status === 404) redirect("/login");
   if (!res.ok) throw new Error(`API error ${res.status} on GET /users/me`);
+
+  return res.data;
+}
+
+// GET as the logged-in user. 401 ends at /login. 404 shows the not-found page: the API also
+// answers 404 for a conversation the user is not part of. Must be called inside <Suspense>.
+export async function apiGet<T>(path: string): Promise<T> {
+  const token = await getToken();
+  if (!token) redirect("/login");
+
+  const res = await api(path, { token });
+  if (res.status === 401) redirect("/login");
+  if (res.status === 404) notFound();
+  if (!res.ok) throw new Error(`API error ${res.status} on GET ${path}`);
 
   return res.data;
 }
