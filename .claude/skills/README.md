@@ -7,7 +7,7 @@ All three use `disable-model-invocation: true`. That means Claude never starts t
 | Skill | Start with | What it does | Exam link |
 | --- | --- | --- | --- |
 | `feature/` | `/feature` | User story, MoSCoW, 3 to 7 acceptance tests (Given/When/Then), branch, tests first, code, lint and test, reviewer, PR | DE: agile methods, GitHub Flow, QA |
-| `migration/` | `/migration` | Entity change, TypeORM migration, check `up`/`down`, seed update, grants, `EXPLAIN ANALYZE` saved to `docs/db/` | DB2: physical DB, seed data, indexes, app role |
+| `migration/` | `/migration` | Entity change, TypeORM migration, check `up`/`down`, seed update, grants, `EXPLAIN ANALYZE` saved to `db/explain/` | DB2: physical DB, seed data, indexes, app role |
 | `pr/` | `/pr` | Opens a PR with our template, incl. course relevance and AI use | DE: version control, AI reflection |
 
 ## Editing a skill
