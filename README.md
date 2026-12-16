@@ -43,8 +43,7 @@ cd eksamensprojekt
 cp .env.example .env          # set POSTGRES_PASSWORD, DB_ADMIN_PASSWORD, DB_APP_PASSWORD and JWT_SECRET
 docker compose up -d --build  # database, migrations and API on http://localhost:3000
 
-cd api && npm install && npm run seed && cd ..   # test data (deletes local data first)
-cd web && npm install && npm run dev             # web on http://localhost:3001
+cd web && npm install && npm run dev  # web on http://localhost:3001
 ```
 
 Mobile: `cd mobile && npm install && npm start`, then scan the QR code with Expo Go (phone on the same Wi-Fi). Today it shows a placeholder screen.
@@ -75,7 +74,7 @@ All business logic and database access live in the API. Web and mobile only call
 api/      NestJS API: one folder per feature (auth, users, conversations, messages)
 web/      Next.js web app: one folder per page in app/
 mobile/   Expo app: one file per screen in src/app/
-db/       database roles and seed data
+db/       database roles
 docs/     deployment, CI and AI setup
 ```
 

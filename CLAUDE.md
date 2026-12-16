@@ -13,7 +13,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Database: PostgreSQL 17 + TypeORM. Alternative design: MongoDB in `db/mongo/`
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)
 - Version control: GitHub + GitHub Flow
-- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, seed, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
+- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
 - Tests: Jest + Supertest (API), Playwright (web E2E). No mobile E2E tool chosen yet
 - Lint: ESLint
 - Project management: GitHub Projects (Kanban), user stories, MoSCoW

@@ -4,7 +4,7 @@
 `.github/workflows/ci.yml` runs seven jobs on every pull request to `main` and on every push to `main`. All must pass before merge.
 
 1. **API:** lint, typecheck, unit tests, build. The integration tests need Postgres, so they run in the database job.
-2. **Database:** creates the roles with the same script as Docker, runs the migrations, seeds, runs the API integration tests, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
+2. **Database:** creates the roles with the same script as Docker, runs the migrations, runs the API integration tests, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
 3. **Web:** lint, typecheck, build.
 4. **Mobile:** lint, typecheck, `expo-doctor`.
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
