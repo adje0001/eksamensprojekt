@@ -24,9 +24,15 @@ async function Welcome() {
       <p>
         Logged in as {user.firstName} {user.lastName}
       </p>
+
+      <Link href="/conversations" className="underline">
+        View conversations
+      </Link>
+
       <Link href="/profile" className="underline">
         Edit profile
       </Link>
+
       <form action={logout}>
         <button type="submit" className={buttonClass}>
           Log out

@@ -1,0 +1,80 @@
+import { Suspense } from "react";
+import {
+    getConversations,
+    type Conversation,
+} from "@/lib/conversations";
+
+export default function ConversationsPage() {
+    return (
+        <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 p-6">
+            <header>
+                <h1 className="text-2xl font-semibold">Conversations</h1>
+                <p className="text-sm text-gray-600">
+                    Your direct and group conversations.
+                </p>
+            </header>
+
+            <Suspense fallback={<p>Loading conversations…</p>}>
+                <ConversationList />
+            </Suspense>
+        </main>
+    );
+}
+
+async function ConversationList() {
+    const conversations = await getConversations();
+
+    if (conversations.length === 0) {
+        return (
+            <section className="rounded border border-dashed p-6 text-center">
+                <h2 className="font-medium">No conversations yet</h2>
+                <p className="mt-1 text-sm text-gray-600">
+                    Your conversations will appear here.
+                </p>
+            </section>
+        );
+    }
+
+    return (
+        <ul className="flex flex-col gap-3">
+            {conversations.map((conversation) => (
+                <ConversationItem
+                    key={conversation.id}
+                    conversation={conversation}
+                />
+            ))}
+        </ul>
+    );
+}
+
+function ConversationItem({
+    conversation,
+}: {
+    conversation: Conversation;
+}) {
+    const name =
+        conversation.title ??
+        `Direct conversation #${conversation.id}`;
+
+    return (
+        <li className="rounded border p-4">
+            <div className="flex items-center justify-between gap-4">
+                <div>
+                    <h2 className="font-medium">{name}</h2>
+                    <p className="text-sm text-gray-600">
+                        {conversation.isGroup
+                            ? "Group conversation"
+                            : "Direct conversation"}
+                    </p>
+                </div>
+
+                <time
+                    className="text-sm text-gray-500"
+                    dateTime={conversation.createdAt}
+                >
+                    {new Date(conversation.createdAt).toLocaleDateString()}
+                </time>
+            </div>
+        </li>
+    );
+}

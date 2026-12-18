@@ -34,7 +34,9 @@ test.describe("sign up", () => {
     await page.getByRole("button", { name: "Sign up" }).click();
 
     await expect(page).toHaveURL("/login?created=1");
-    await expect(page.getByText("Account created. Please log in.")).toBeVisible();
+    await expect(
+      page.getByText("Account created. Please log in."),
+    ).toBeVisible();
   });
 
   test("2a. a taken email shows the API's error and keeps the form", async ({
@@ -104,8 +106,10 @@ test.describe("log in and out", () => {
     await expect(page).toHaveURL("/login");
   });
 
-  test("5. pages that need login send you to /login (denied access)", async ({ page }) => {
-    for (const path of ["/", "/profile"]) {
+  test("5. pages that need login send you to /login (denied access)", async ({
+    page,
+  }) => {
+    for (const path of ["/", "/profile", "/conversations"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
@@ -116,9 +120,15 @@ test.describe("log in and out", () => {
     context,
   }) => {
     // proxy.ts lets this through (the cookie exists). The API must reject it.
-    await context.addCookies([{ name: "token", value: "not-a-real-token", url: "http://localhost:3001" }]);
+    await context.addCookies([
+      {
+        name: "token",
+        value: "not-a-real-token",
+        url: "http://localhost:3001",
+      },
+    ]);
 
-    for (const path of ["/", "/profile"]) {
+    for (const path of ["/", "/profile", "/conversations"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
@@ -133,7 +143,9 @@ test.describe("log in and out", () => {
     await page.getByRole("button", { name: "Log out" }).click();
 
     await expect(page).toHaveURL("/login");
-    expect((await context.cookies()).find((c) => c.name === "token")).toBeUndefined();
+    expect(
+      (await context.cookies()).find((c) => c.name === "token"),
+    ).toBeUndefined();
     await page.goto("/");
     await expect(page).toHaveURL("/login");
   });
@@ -155,7 +167,10 @@ test.describe("profile", () => {
     await expect(page.getByText("Logged in as Annie Jensen")).toBeVisible();
   });
 
-  test("7b. an email that belongs to someone else shows an error", async ({ page, request }) => {
+  test("7b. an email that belongs to someone else shows an error", async ({
+    page,
+    request,
+  }) => {
     const anna = track(newUser("Anna"));
     const bo = track(newUser("Bo"));
     await createUserViaApi(request, anna);
@@ -182,7 +197,9 @@ test.describe("profile", () => {
     await page.getByRole("button", { name: "Delete account" }).click();
 
     await expect(page).toHaveURL("/login?deleted=1");
-    await expect(page.getByText("Your account has been deleted.")).toBeVisible();
+    await expect(
+      page.getByText("Your account has been deleted."),
+    ).toBeVisible();
 
     await submitLogin(page, user);
     await expect(page.getByText("Invalid email or password")).toBeVisible();
@@ -203,6 +220,8 @@ test.describe("profile", () => {
     await page.getByRole("button", { name: "Delete account" }).click();
 
     await expect(page).toHaveURL("/login");
-    await expect(page.getByText("Your account has been deleted.")).not.toBeVisible();
+    await expect(
+      page.getByText("Your account has been deleted."),
+    ).not.toBeVisible();
   });
 });

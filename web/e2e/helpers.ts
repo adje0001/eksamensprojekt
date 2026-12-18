@@ -17,15 +17,24 @@ export function newUser(firstName = "Anna") {
 export type TestUser = ReturnType<typeof newUser>;
 
 // Creates a user through the API, so tests that are not about signup start faster
-export async function createUserViaApi(request: APIRequestContext, user: TestUser) {
+export async function createUserViaApi(
+  request: APIRequestContext,
+  user: TestUser,
+) {
   const res = await request.post(`${API_URL}/auth/signup`, {
     data: { ...user, confirmPassword: user.password },
   });
+
   expect(res.status()).toBe(201);
+
+  return res.json();
 }
 
 // Deletes a user through the API. Ignores users that no longer exist (e.g. deleted by the test).
-export async function deleteUserViaApi(request: APIRequestContext, user: TestUser) {
+export async function deleteUserViaApi(
+  request: APIRequestContext,
+  user: TestUser,
+) {
   const login = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
   });
