@@ -49,7 +49,7 @@ describe('Users endpoints (integration)', () => {
 
     userId = user.id;
 
-    // The seed hash above is bcrypt for 'password123'
+    // The hash above is bcrypt for 'password123'
     const login = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ email, password: 'password123' });

@@ -2,7 +2,7 @@
 # 01-roles.sh: creates the database roles. Runs once when the Postgres container starts with an empty volume.
 # Tables are NOT created here. They are created by TypeORM migrations, run as chat_admin.
 #
-# chat_admin: owns the database and schema. Used only for migrations and seeding.
+# chat_admin: owns the database and schema. Used only for migrations.
 # chat_app:   used by the running API. Only SELECT, INSERT, UPDATE, DELETE. No schema changes.
 #
 # Passwords come from environment variables (set in docker-compose from .env), never from this file.

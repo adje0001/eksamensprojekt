@@ -9,7 +9,7 @@ Creates the two roles the system runs with. Passwords come from `.env` via docke
 
 | Role | Used by | Rights |
 | --- | --- | --- |
-| `chat_admin` | Migrations and seed | Owns the database and the `public` schema |
+| `chat_admin` | Migrations | Owns the database and the `public` schema |
 | `chat_app` | The running API | SELECT, INSERT, UPDATE, DELETE. No CREATE, DROP, ALTER or TRUNCATE |
 
 - `ALTER DEFAULT PRIVILEGES FOR ROLE chat_admin` means every table a migration creates gives `chat_app` data rights automatically. No GRANT per table.
