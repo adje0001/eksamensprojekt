@@ -1,0 +1,38 @@
+import { Link, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Button, Field, FormMessage, Screen, styles } from "@/components/form";
+import { api, errorMessage } from "@/lib/api";
+import { useSession } from "@/lib/session";
+
+export default function Login() {
+  const { signIn } = useSession();
+  // Set by the signup screen after a new account is created
+  const { created } = useLocalSearchParams<{ created?: string }>();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function submit() {
+    setPending(true);
+    const res = await api("/auth/login", { method: "POST", body: { email, password } });
+    setPending(false);
+    if (!res.ok) return setError(errorMessage(res.data));
+
+    // The layout sees the token and shows the start screen
+    await signIn(res.data.accessToken);
+  }
+
+  return (
+    <Screen>
+      <FormMessage message={created ? "Account created. Log in." : undefined} />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
+      <FormMessage error={error} />
+      <Button title="Log in" onPress={submit} disabled={pending} />
+      <Link href="/signup" style={styles.link}>
+        No account? Sign up
+      </Link>
+    </Screen>
+  );
+}

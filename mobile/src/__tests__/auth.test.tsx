@@ -1,0 +1,100 @@
+import { fireEvent, screen } from "expo-router/testing-library";
+import { ada, apiReplies, apiRequest, renderApp, storedToken } from "@/testing/app";
+
+describe("login", () => {
+  it("logs in, keeps the token and shows the start screen", async () => {
+    await renderApp();
+    apiReplies(201, { accessToken: "jwt-123" });
+    apiReplies(200, ada);
+
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "secret123");
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByText("Logged in as Ada Lovelace")).toBeOnTheScreen();
+    expect(apiRequest(0)).toMatchObject({
+      method: "POST",
+      body: { email: "ada@example.com", password: "secret123" },
+    });
+    expect(apiRequest(1).headers.Authorization).toBe("Bearer jwt-123");
+    expect(await storedToken()).toBe("jwt-123");
+  });
+
+  it("shows the API's error on a wrong password and stays logged out", async () => {
+    await renderApp();
+    apiReplies(401, { message: "Invalid email or password" });
+
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "wrong");
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByText("Invalid email or password")).toBeOnTheScreen();
+    expect(await storedToken()).toBeNull();
+  });
+});
+
+describe("signup", () => {
+  async function fillSignup() {
+    await renderApp();
+    await fireEvent.press(screen.getByText("No account? Sign up"));
+    await fireEvent.changeText(await screen.findByLabelText("First name"), "Ada");
+    await fireEvent.changeText(screen.getByLabelText("Last name"), "Lovelace");
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "secret123");
+    await fireEvent.changeText(screen.getByLabelText("Confirm password"), "secret123");
+  }
+
+  it("creates the account and goes to login", async () => {
+    await fillSignup();
+    apiReplies(201, { id: 1, firstName: "Ada", lastName: "Lovelace" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
+
+    expect(await screen.findByText("Account created. Log in.")).toBeOnTheScreen();
+    expect(apiRequest(0).body).toEqual({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+      password: "secret123",
+      confirmPassword: "secret123",
+    });
+  });
+
+  it("shows the API's validation errors", async () => {
+    await fillSignup();
+    apiReplies(409, { message: "Email is already registered" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
+
+    expect(await screen.findByText("Email is already registered")).toBeOnTheScreen();
+  });
+});
+
+describe("protected screens", () => {
+  it("shows login, not the start screen, without a token", async () => {
+    await renderApp();
+
+    expect(screen.getByRole("button", { name: "Log in" })).toBeOnTheScreen();
+    expect(screen.queryByText(/Logged in as/)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("logs out when the API rejects the stored token", async () => {
+    apiReplies(401, { message: "Unauthorized" });
+    await renderApp({ token: "expired" });
+
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeOnTheScreen();
+    expect(await storedToken()).toBeNull();
+  });
+
+  it("logs out and forgets the token", async () => {
+    apiReplies(200, ada);
+    await renderApp({ token: "jwt-123" });
+    await screen.findByText("Logged in as Ada Lovelace");
+
+    await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
+
+    expect(await screen.findByRole("button", { name: "Log in" })).toBeOnTheScreen();
+    expect(await storedToken()).toBeNull();
+  });
+});
