@@ -30,19 +30,39 @@ export async function createUserViaApi(
   return res.json();
 }
 
-// Deletes a user through the API. Ignores users that no longer exist (e.g. deleted by the test).
-export async function deleteUserViaApi(
-  request: APIRequestContext,
-  user: TestUser,
-) {
+// Logs in through the API and returns the token, or null if the login fails
+async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
   const login = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
   });
-  if (!login.ok()) return;
-  const { accessToken } = await login.json();
+  return login.ok() ? (await login.json()).accessToken : null;
+}
+
+// Deletes a user through the API. Ignores users that no longer exist (e.g. deleted by the test).
+export async function deleteUserViaApi(request: APIRequestContext, user: TestUser) {
+  const token = await tokenViaApi(request, user);
+  if (!token) return;
   await request.delete(`${API_URL}/users/me`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: { Authorization: `Bearer ${token}` },
   });
+}
+
+// Creates a direct conversation from one user to another through the API and returns its id
+export async function createConversationViaApi(
+  request: APIRequestContext,
+  creator: TestUser,
+  other: TestUser,
+): Promise<number> {
+  const token = await tokenViaApi(request, creator);
+  const auth = { Authorization: `Bearer ${token}` };
+  const search = await request.get(`${API_URL}/users`, { params: { search: other.email }, headers: auth });
+  const [otherUser] = await search.json();
+  const res = await request.post(`${API_URL}/conversations`, {
+    data: { isGroup: false, participantIds: [otherUser.id] },
+    headers: auth,
+  });
+  expect(res.status()).toBe(201);
+  return (await res.json()).id;
 }
 
 // Fills in and submits the login form. Does not wait for the result,

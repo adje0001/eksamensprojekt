@@ -1,12 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DataSource, In, QueryFailedError, Repository } from 'typeorm';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { Conversation } from './entities/conversation.entity.js';
 import { ConversationParticipant } from './entities/conversation-participant.entity.js';
 import { CreateConversationDto } from './dto/create-conversation.dto.js';
 import { UpdateConversationDto } from './dto/update-conversation.dto.js';
 
 const POSTGRES_FOREIGN_KEY_VIOLATION_CODE = '23503';
+
+// Only public fields: other participants must never see a user's email or password hash
+export type Participant = { id: number; firstName: string; lastName: string };
+export type ConversationWithParticipants = Conversation & { participants: Participant[] };
+
 @Injectable()
 export class ConversationsService {
   constructor(
@@ -17,6 +23,8 @@ export class ConversationsService {
     private readonly participantsRepository: Repository<ConversationParticipant>,
 
     private readonly dataSource: DataSource,
+
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async create(currentUserId: number, dto: CreateConversationDto): Promise<Conversation> {
@@ -44,8 +52,10 @@ export class ConversationsService {
       throw new BadRequestException('A direct conversation must not have a title');
     }
 
+    let created: Conversation;
+
     try {
-      return await this.dataSource.transaction(async (manager) => {
+      created = await this.dataSource.transaction(async (manager) => {
         const conversationsRepository = manager.getRepository(Conversation);
 
         const participantsRepository = manager.getRepository(ConversationParticipant);
@@ -81,19 +91,31 @@ export class ConversationsService {
 
       throw error;
     }
+
+    // Sent after the transaction, so nobody hears about a conversation that was rolled back
+    this.realtime.sendToUsers(
+      [currentUserId, ...dto.participantIds],
+      'conversation.created',
+      created,
+    );
+
+    return created;
   }
 
-  async findAllForUser(currentUserId: number): Promise<Conversation[]> {
+  async findAllForUser(currentUserId: number): Promise<ConversationWithParticipants[]> {
     const memberships = await this.participantsRepository.find({
       where: { userId: currentUserId },
       relations: { conversation: true },
       order: { joinedAt: 'DESC' },
     });
 
-    return memberships.map((membership) => membership.conversation);
+    return this.withParticipants(memberships.map((membership) => membership.conversation));
   }
 
-  async findOneForUser(conversationId: number, currentUserId: number): Promise<Conversation> {
+  async findOneForUser(
+    conversationId: number,
+    currentUserId: number,
+  ): Promise<ConversationWithParticipants> {
     const membership = await this.participantsRepository.findOne({
       where: {
         conversationId,
@@ -106,7 +128,31 @@ export class ConversationsService {
       throw new NotFoundException(`Conversation ${conversationId} not found`);
     }
 
-    return membership.conversation;
+    const [conversation] = await this.withParticipants([membership.conversation]);
+    return conversation;
+  }
+
+  // One query for the participants of all the given conversations, not one per conversation
+  private async withParticipants(
+    conversations: Conversation[],
+  ): Promise<ConversationWithParticipants[]> {
+    if (conversations.length === 0) {
+      return [];
+    }
+
+    const participants = await this.participantsRepository.find({
+      where: { conversationId: In(conversations.map((conversation) => conversation.id)) },
+      relations: { user: true },
+      // Everyone added at creation has the same joined_at, so userId keeps the order stable
+      order: { joinedAt: 'ASC', userId: 'ASC' },
+    });
+
+    return conversations.map((conversation) => ({
+      ...conversation,
+      participants: participants
+        .filter((participant) => participant.conversationId === conversation.id)
+        .map(({ user }) => ({ id: user.id, firstName: user.firstName, lastName: user.lastName })),
+    }));
   }
 
   async updateTitle(
@@ -128,10 +174,16 @@ export class ConversationsService {
 
     conversation.title = dto.title;
 
-    return this.conversationsRepository.save(conversation);
+    const saved = await this.conversationsRepository.save(conversation);
+    await this.realtime.sendToConversation(conversationId, 'conversation.updated', saved);
+
+    return saved;
   }
 
   async remove(conversationId: number, currentUserId: number): Promise<void> {
+    // Read before deleting: the delete also removes the participants (ON DELETE CASCADE)
+    const participantIds = await this.realtime.participantIds(conversationId);
+
     const result = await this.conversationsRepository.delete({
       id: conversationId,
       createdById: currentUserId,
@@ -140,5 +192,7 @@ export class ConversationsService {
     if (!result.affected) {
       throw new NotFoundException(`Conversation ${conversationId} not found`);
     }
+
+    this.realtime.sendToUsers(participantIds, 'conversation.deleted', { id: conversationId });
   }
 }

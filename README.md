@@ -1,96 +1,124 @@
-# Exam Project (EK, winter 2026)
+# Chat app: exam project
 
-Shared codebase for Development Environments, Databases 2 and Fullstack. Each course is examined separately.
+A chat app where you can write with other people, one to one or in a group.
+Full-stack Applikationsudvikling med AI og Moderne Frontends, EK, winter 2026.
 
-Scenario: own project. A chat app with users, 1:1 and group conversations, and messages.
+| Name                             | GitHub           |
+| -------------------------------- | ---------------- |
+| Adam Christian Pannicelli Jensen | `adje0001`       |
+| Oliver Lindblad Larsen           | `oliverlindblad` |
+| Filip Zachariassen               | `filzac98`       |
 
-## Getting started
-Requirements: Docker Desktop, Node.js 22 (with its bundled npm 10), jq (`brew install jq`).
+## Try it
 
-Everyone uses the same Node version as CI and Docker, so `package-lock.json` stays the same on every machine.
-`.nvmrc` pins it, and `npm install` in `api/` refuses to run on another major version.
-With [fnm](https://github.com/Schniz/fnm) (one-time setup, macOS/zsh):
+Web: http://65.109.229.17/
+
+| Email              | Password       | Role   |
+| ------------------ | -------------- | ------ |
+| `demo@example.com` | `adgangskode1` | `user` |
+
+You can also sign up with your own account.
+
+How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page. Conversations and messages are not in the web app yet (see Status).
+
+Mobile: there is no app to install yet. It is planned.
+
+## Status
+
+| Feature                          | API     | Web         | Mobile  |
+| -------------------------------- | ------- | ----------- | ------- |
+| Sign up, log in, log out         | Done    | Done        | Planned |
+| Edit profile, delete account     | Done    | Done        | Planned |
+| Conversations (direct and group) | Done    | In progress | Planned |
+| Messages (send, edit, delete)    | Done    | In progress | Planned |
+| Realtime messages                | Planned | Planned     | Planned |
+
+## Run it locally
+
+Needs Docker Desktop and Node.js 22.
 
 ```bash
-brew install fnm
-echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc   # without this, fnm use fails
-source ~/.zshrc
-fnm use --install-if-missing                        # in the repo root, reads .nvmrc
+git clone https://github.com/adje0001/eksamensprojekt.git
+cd eksamensprojekt
+cp .env.example .env          # set POSTGRES_PASSWORD, DB_ADMIN_PASSWORD, DB_APP_PASSWORD and JWT_SECRET
+docker compose up -d --build  # database, migrations and API on http://localhost:3000
+
+cd web && npm install && npm run dev  # web on http://localhost:3001
 ```
 
-After that, fnm switches to Node 22 every time you `cd` into the repo. Other projects keep their own version.
+Mobile: `cd mobile && npm install && npm start`, then scan the QR code with Expo Go (phone on the same Wi-Fi). Today it shows a placeholder screen.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser["Browser"] --> web["web: Next.js"]
+  web --> api["api: NestJS"]
+  phone["Phone: Expo (planned)"] -.-> api
+  api --> db[("PostgreSQL")]
+```
+
+All business logic and database access live in the API. Web and mobile only call the API, so the rules are written once and both clients follow them.
+
+| Technology           | Why                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| NestJS + TypeScript  | Required by the course. Modules, controllers, services and DTOs keep the API structured          |
+| Next.js + React      | Required by the course. The server calls the API, so the login token stays in an httpOnly cookie |
+| React Native + Expo  | One mobile app for iOS and Android, tested with Expo Go                                          |
+| PostgreSQL + TypeORM | Relational data (users, conversations, messages). The schema lives in migrations                 |
+| JWT                  | The API issues a token at login and checks it on every request                                   |
+
+## Folder structure
+
+```
+api/      NestJS API: one folder per feature (auth, users, conversations, messages)
+web/      Next.js web app: one folder per page in app/
+mobile/   Expo app: one file per screen in src/app/
+db/       database roles
+docs/     deployment, CI and AI setup
+```
+
+Naming: files in kebab-case (`create-message.dto.ts`), classes in PascalCase (`MessagesService`), database columns in snake_case (`created_at`). Branches are `feature/`, `fix/` or `chore/`.
+
+## API
+
+All routes except `/health` and `/auth/*` need a login token.
+
+| Method             | Route                                    | Purpose                             |
+| ------------------ | ---------------------------------------- | ----------------------------------- |
+| POST               | `/auth/signup`, `/auth/login`            | Create an account, log in           |
+| GET, PATCH, DELETE | `/users/me`                              | Own profile                         |
+| GET                | `/users?search=`, `/users/:id`           | Find users                          |
+| POST, GET          | `/conversations`                         | Start a conversation, list your own |
+| GET, PATCH, DELETE | `/conversations/:id`                     | One conversation                    |
+| POST, GET          | `/conversations/:id/messages`            | Send, read the 50 newest            |
+| PATCH, DELETE      | `/conversations/:id/messages/:messageId` | Edit, delete own message            |
+
+## Users and roles
+
+| Who         | May                                                                     |
+| ----------- | ----------------------------------------------------------------------- |
+| Visitor     | Sign up and log in                                                      |
+| User        | Find other users, start conversations, edit or delete own account       |
+| Participant | Read and send messages in the conversation, edit or delete own messages |
+| Creator     | Also rename a group and delete the conversation                         |
+
+New users get the role `user`. The role is saved, but no route uses it yet.
+
+## Tests
 
 ```bash
-cp .env.example .env              # then set your own passwords in .env
-docker compose up --build         # Postgres, migrations and API
+cd api && npm test          # unit and integration tests (database must run)
+cd web && npm run test:e2e  # Playwright in a real browser (API must run)
 ```
-- API: http://localhost:3000/health returns `{"status":"ok"}`
-- Postgres: `localhost:5433`, database `chatapp`
-
-Seed test data (20 users, 20 conversations, 45 messages). All test users have the password `password123`:
-```bash
-cd api
-npm install
-npm run seed
-```
-
-Run the API on your own computer instead of in Docker:
-```bash
-docker compose up -d db migrate   # only the database and migrations
-cd api && npm run dev
-```
-
-## How it fits together
-| Part | What | Why |
-| --- | --- | --- |
-| `db` | Postgres 17. `db/init/` creates roles on first start | Admin and app accounts with least privilege (DB2) |
-| `migrate` | One-off container: TypeORM migrations as `chat_admin`, then exits | Schema is versioned in Git. Only this container has the admin password |
-| `api` | NestJS API as `chat_app`, non-root container | The app can change data but never the schema |
-| `web/` | Next.js web client, runs with `npm run dev` on port 3001 | Talks only to the API. See [web/README.md](web/README.md) |
-| `mobile/` | React Native + Expo app, runs with `npm start` and Expo Go | Talks only to the API. See [mobile/README.md](mobile/README.md) |
-
-## Checks on every pull request
-`.github/workflows/ci.yml` runs seven jobs. All must pass before merge.
-1. **API:** lint, typecheck, unit and integration tests, build.
-2. **Database:** creates the roles, runs migrations, seeds, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
-3. **Web:** lint, typecheck, build.
-4. **Mobile:** lint, typecheck, `expo-doctor`.
-5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
-6. **Docker:** builds the image and checks it runs as non-root.
-7. **Production:** checks that `docker-compose.prod.yml` is valid and that only `web` publishes a port, then builds the web image and checks it runs as non-root.
-
-## Production
-The whole system runs on a Hetzner VPS with `docker-compose.prod.yml`: Postgres, migrations, API and the web app. Only the web app publishes a port (80). The runbook, with install, deploy, backup and checks, is in [docs/deploy.md](docs/deploy.md).
-
-## Branch protection on `main`
-GitHub enforces our GitHub Flow with a ruleset called **Protect main** (Settings → Rules). It applies to everyone, including repo admins. There is no bypass.
-
-| Rule | What it means for us |
-| --- | --- |
-| Require a pull request | Nobody can push straight to `main`. Every change goes through a `feature/`, `fix/` or `chore/` branch and a PR |
-| 1 approving review | Another group member must approve the PR. You cannot approve your own PR |
-| Required status checks | All seven CI jobs, including the E2E tests and the production checks, must be green before the merge button works |
-| Block force pushes | The history of `main` cannot be rewritten |
-| Block deletion | `main` cannot be deleted |
-
-Why: `CLAUDE.md` and the `/pr` skill already said "review and green CI before merge". Before the ruleset, that was only a convention, and several PRs were merged with no review. Now the platform enforces it.
-
-See it in action: a direct push to `main` is rejected with `GH013: Repository rule violations found`, and an open PR without approval shows "Review required".
-
-Settings we chose on purpose:
-- An approval stays valid when new commits are pushed to the PR. That is simpler for a group of three. "Dismiss stale approvals" can make it stricter.
-- A branch does not have to be up to date with `main` before merging, so we do not have to merge `main` into every branch.
-
-Inspect the ruleset from the terminal: `gh api repos/adje0001/eksamensprojekt/rulesets`
 
 ## AI setup
-The group uses a shared Claude Code setup. Start with [docs/ai-setup.md](docs/ai-setup.md).
 
-| Where | Notes |
-| --- | --- |
-| `CLAUDE.md` | Rules and commands Claude follows in every session |
-| `.claude/` | Settings, hooks, skills and agents. See [.claude/README.md](.claude/README.md) |
-| `.claude/hooks/` | See [.claude/hooks/README.md](.claude/hooks/README.md) |
-| `.claude/skills/` | See [.claude/skills/README.md](.claude/skills/README.md) |
-| `.mcp.json` | Shared MCP servers. See [docs/ai-setup.md](docs/ai-setup.md) |
-| `db/init/` | Database roles. See [db/init/README.md](db/init/README.md) |
+We use Claude Code. `CLAUDE.md` holds the project rules. `.claude/` holds skills (`/feature`, `/migration`, `/pr`), hooks and a reviewer agent. See [docs/ai-setup.md](docs/ai-setup.md).
+
+## More documentation
+
+- [web/README.md](web/README.md) and [mobile/README.md](mobile/README.md)
+- [docs/deploy.md](docs/deploy.md): production server
+- [docs/ci-and-branch-protection.md](docs/ci-and-branch-protection.md): CI and rules on `main`
+- [db/init/README.md](db/init/README.md): database roles

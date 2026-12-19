@@ -1,4 +1,4 @@
-// Root module. Every feature (auth, users, conversations, messages) gets its own module
+// Root module. Every feature (auth, users, conversations, messages, realtime) gets its own module
 // and is imported here.
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
 import { MessagesModule } from './messages/messages.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MessagesModule } from './messages/messages.module.js';
     UsersModule,
     ConversationsModule,
     MessagesModule,
+    RealtimeModule,
     AuthModule,
   ],
 })

@@ -7,14 +7,14 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 ## Stack
 
 - API: NestJS 12 (MVC) + TypeScript 6, ESM, in `api/`. Required by the Fullstack course
-- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Skeleton only
-- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Skeleton only
+- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile edit and account delete. Conversations and messages not on `main` yet
+- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Skeleton only: one placeholder screen
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
-- Database: PostgreSQL 17 + TypeORM. Alternative design: MongoDB in `db/mongo/`
+- Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)
 - Version control: GitHub + GitHub Flow
-- CI: GitHub Actions (`.github/workflows/ci.yml`): lint, typecheck, test, build, migrations, Docker build
-- Tests: Jest + Supertest (API), Playwright or Maestro (E2E)
+- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
+- Tests: Jest + Supertest (API), Playwright (web E2E). No mobile E2E tool chosen yet
 - Lint: ESLint
 - Project management: GitHub Projects (Kanban), user stories, MoSCoW
 
@@ -24,8 +24,8 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `web/` (Next.js) and `mobile/` (Expo) are clients. Both call the API over HTTP. Neither talks to the database.
 - `web/` is the only web client. Expo can also build for the browser, but we do not use that: `mobile/` targets iOS and Android only.
 - Do not put business logic or DB access in Next.js Route Handlers or Server Actions. Mobile could not use it, and rules would have to be enforced twice.
-- Realtime messages: a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io). Both clients subscribe to it.
-- Auth: JWT issued by the API. Web keeps it in an httpOnly cookie, mobile in `expo-secure-store`.
+- Realtime messages (planned, not built yet): a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io). Both clients subscribe to it.
+- Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile will keep it in `expo-secure-store` (planned, not installed yet).
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
 - Scope (MoSCoW): Must = API (auth, conversations, messages, realtime) + full web client. Should = mobile client with login, conversation list, read and send messages. Could = push notifications, images, typing indicator.
 
@@ -36,11 +36,9 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `api/src/app.module.ts`: root module, imports every feature module and the DB connection
 - `api/src/<feature>/`: one folder per feature: `<feature>.module.ts`, `.controller.ts`, `.service.ts`, `entities/<name>.entity.ts`, `dto/`, and `.spec.ts` unit tests next to the code
 - `api/src/migrations/`: TypeORM migrations. The source of truth for the schema
-- `api/src/db/`: DB config, app options (chat_app), admin data source (chat_admin, CLI only), seed script
+- `api/src/db/`: DB config, app options (chat_app), admin data source (chat_admin, CLI only)
 - `api/test/`: integration tests (`*.integration.spec.ts`, Nest app over HTTP with Supertest)
 - `db/init/`: runs once in the Postgres container. Creates roles only, never tables
-- `db/seed/seed.sql`: test data
-- `db/queries.sql`, `db/mongo/`: DB2 example queries and the MongoDB alternative design
 - `web/app/`: Next.js routes. One folder per route with `page.tsx` (and `layout.tsx` where needed)
 - `mobile/src/app/`: Expo Router screens, one file per screen. Other mobile code goes in `mobile/src/`, outside `app/`
 - `web/AGENTS.md`, `mobile/AGENTS.md`: written by the frameworks. Read before changing that app. Keep them
@@ -61,7 +59,6 @@ API:
 - Tests: `npm test` (all), `npm run test:unit`, `npm run test:integration`
 - New migration from entity changes: `npm run migration:generate -- src/migrations/<Name>`
 - Run / revert / list migrations: `npm run migration:run`, `npm run migration:revert`, `npm run migration:show`
-- Seed: `npm run seed`
 
 ## NestJS conventions (match what the course teaches)
 
@@ -89,7 +86,6 @@ Applies to all code: TypeScript, SQL, Docker, YAML and shell.
 - The schema lives in TypeORM migrations only. Never use `synchronize: true`. Never add tables in `db/init/`.
 - Never edit a migration that has been merged to main. Write a new one.
 - Entities and migrations must match. CI fails on drift.
-- Seed data: at least 20 realistic rows per entity, with relationships (DB2 requirement).
 - Use parameterised queries only. Never build SQL with string interpolation.
 - Wrap multi-step writes that must succeed together in `dataSource.transaction()`.
 - Add an index on columns used for filtering. DESC or other special indexes go in the migration by hand, with `@Index(name, { synchronize: false })` on the entity.
@@ -101,11 +97,13 @@ Applies to all code: TypeScript, SQL, Docker, YAML and shell.
 
 ## Database roles
 
-- `chat_admin`: owns the schema. Used only by migrations and the seed (`api/src/db/admin-data-source.ts`).
+- `chat_admin`: owns the schema. Used only by migrations (`api/src/db/admin-data-source.ts`).
 - `chat_app`: used by the running API (`api/src/db/data-source.ts`). Data only, no DDL. Gets rights on new tables automatically via default privileges.
-- `claude_ro`: read-only, dev database only. Used by the Postgres MCP server.
+- `claude_ro`: read-only, dev database only. For an optional Postgres MCP server (not in `.mcp.json`, see `docs/ai-setup.md`).
 
 ## Docs
 
 - `docs/ai-setup.md`: how this Claude Code setup works and how to use it.
+- `docs/ci-and-branch-protection.md`: the CI jobs and the rules on `main`.
+- `docs/deploy.md`: production runbook.
 - `db/init/README.md`: database roles and init scripts.

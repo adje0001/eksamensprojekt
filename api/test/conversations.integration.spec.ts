@@ -135,6 +135,13 @@ describe('Conversations endpoints (integration)', () => {
     expect(participantResponse.status).toBe(200);
     expect(participantResponse.body.id).toBe(created.body.id);
 
+    // Participants come with public fields only. The users were created in this order, so their ids are too
+    expect(participantResponse.body.participants).toEqual([
+      { id: creator.id, firstName: 'Creator', lastName: 'Test' },
+      { id: participantOne.id, firstName: 'ParticipantOne', lastName: 'Test' },
+      { id: participantTwo.id, firstName: 'ParticipantTwo', lastName: 'Test' },
+    ]);
+
     const listResponse = await http()
       .get('/conversations')
       .set('Authorization', `Bearer ${participantOne.token}`);

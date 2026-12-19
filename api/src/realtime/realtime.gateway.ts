@@ -1,0 +1,76 @@
+import { Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { JwtService } from '@nestjs/jwt';
+import { type OnGatewayInit, WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
+import type { Server } from 'socket.io';
+import { Repository } from 'typeorm';
+import type { JwtPayload } from '../auth/jwt-auth.guard.js';
+import { ConversationParticipant } from '../conversations/entities/conversation-participant.entity.js';
+
+// Realtime events over socket.io, on the same port as the HTTP API.
+// The client sends its JWT when it connects: io(url, { auth: { token } }).
+// Each user joins the room "user:<id>", so an event reaches all of that user's devices.
+// Clients only listen. Every change still goes through the HTTP routes and their rules.
+//
+// Events (sent to every participant of the conversation):
+// - conversation.created, conversation.updated: the conversation
+// - conversation.deleted: { id }
+// - message.created, message.updated: the message
+// - message.deleted: { id, conversationId }
+@WebSocketGateway()
+export class RealtimeGateway implements OnGatewayInit {
+  @WebSocketServer()
+  server: Server;
+
+  private readonly logger = new Logger(RealtimeGateway.name);
+
+  constructor(
+    private readonly jwt: JwtService,
+    @InjectRepository(ConversationParticipant)
+    private readonly participantsRepository: Repository<ConversationParticipant>,
+  ) {}
+
+  // Middleware runs before the connection is accepted, so a client without a valid token
+  // never connects (it gets connect_error) and never joins a room.
+  afterInit(server: Server): void {
+    server.use(async (socket, next) => {
+      try {
+        const payload = await this.jwt.verifyAsync<JwtPayload & { exp: number }>(
+          socket.handshake.auth.token,
+        );
+        await socket.join(`user:${payload.sub}`);
+
+        // The token is only checked here, so close the socket when the token expires
+        const timer = setTimeout(() => socket.disconnect(true), payload.exp * 1000 - Date.now());
+        socket.on('disconnect', () => clearTimeout(timer));
+
+        next();
+      } catch {
+        next(new Error('Unauthorized'));
+      }
+    });
+  }
+
+  async participantIds(conversationId: number): Promise<number[]> {
+    const participants = await this.participantsRepository.find({ where: { conversationId } });
+    return participants.map((participant) => participant.userId);
+  }
+
+  sendToUsers(userIds: number[], event: string, data: unknown): void {
+    if (userIds.length === 0) {
+      return;
+    }
+
+    this.server.to(userIds.map((userId) => `user:${userId}`)).emit(event, data);
+  }
+
+  // Called after a write has succeeded. A failure here must not turn that into an error
+  // for the client, so it is logged instead of thrown.
+  async sendToConversation(conversationId: number, event: string, data: unknown): Promise<void> {
+    try {
+      this.sendToUsers(await this.participantIds(conversationId), event, data);
+    } catch (error) {
+      this.logger.error(`Could not send ${event} for conversation ${conversationId}`, error);
+    }
+  }
+}

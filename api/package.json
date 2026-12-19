@@ -24,15 +24,16 @@
     "migration:run": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:run",
     "migration:revert": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:revert",
     "migration:show": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:show",
-    "migration:run:prod": "typeorm -d dist/db/admin-data-source.js migration:run",
-    "seed": "tsx src/db/seed.ts"
+    "migration:run:prod": "typeorm -d dist/db/admin-data-source.js migration:run"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",
     "@nestjs/core": "^12.6.0",
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^12.6.0",
+    "@nestjs/platform-socket.io": "^12.7.1",
     "@nestjs/typeorm": "^12.0.3",
+    "@nestjs/websockets": "^12.7.1",
     "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -55,6 +56,7 @@
     "globals": "^17.14.0",
     "jest": "^30.5.2",
     "prettier": "^3.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",

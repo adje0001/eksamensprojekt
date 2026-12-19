@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import type { CurrentUser } from "@/lib/auth";
 import { deleteAccount, updateProfile, type FormState } from "../actions";
-import { buttonClass, Field, FormMessage } from "../ui/field";
+import { buttonClass, dangerButtonClass, Field, FormMessage } from "../ui/field";
 
 export function ProfileForm({ user }: { user: CurrentUser }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(updateProfile, {});
@@ -35,11 +35,7 @@ export function DeleteAccountButton() {
       }}
     >
       <FormMessage error={state.error} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded border border-red-600 px-4 py-2 font-medium text-red-600 disabled:opacity-50"
-      >
+      <button type="submit" disabled={pending} className={dangerButtonClass}>
         Delete account
       </button>
     </form>

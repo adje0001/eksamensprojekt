@@ -1,10 +1,10 @@
 # Mobile client (React Native + Expo)
 
-iOS/Android client for the chat app. It only talks to the NestJS API in `api/`. No business logic or database access here (see the Architecture section in the root `CLAUDE.md`).
+iOS/Android client for the chat app. Status: one placeholder screen. Login, conversations and messages are planned. It only talks to the NestJS API in `api/`. No business logic or database access here (see the Architecture section in the root `CLAUDE.md`).
 
 ```bash
 npm install
-npm start          # scan the QR code with Expo Go on your phone
+npm start          # scan the QR code with Expo Go on your phone (same network as your computer)
 npm run lint
 npm run typecheck
 npx expo-doctor    # checks dependencies and config
