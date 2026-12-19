@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { ConversationParticipant } from '../conversations/entities/conversation-participant.entity.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
 import { UpdateMessageDto } from './dto/update-message.dto.js';
@@ -16,6 +17,8 @@ export class MessagesService {
 
     @InjectRepository(ConversationParticipant)
     private readonly participantsRepository: Repository<ConversationParticipant>,
+
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async create(conversationId: number, senderId: number, dto: CreateMessageDto): Promise<Message> {
@@ -27,7 +30,10 @@ export class MessagesService {
       body: dto.body,
     });
 
-    return this.messagesRepository.save(message);
+    const saved = await this.messagesRepository.save(message);
+    await this.realtime.sendToConversation(conversationId, 'message.created', saved);
+
+    return saved;
   }
 
   async findAllForConversation(conversationId: number, userId: number): Promise<Message[]> {
@@ -72,7 +78,10 @@ export class MessagesService {
 
     message.body = dto.body;
 
-    return this.messagesRepository.save(message);
+    const saved = await this.messagesRepository.save(message);
+    await this.realtime.sendToConversation(conversationId, 'message.updated', saved);
+
+    return saved;
   }
 
   async remove(conversationId: number, messageId: string, userId: number): Promise<void> {
@@ -87,6 +96,11 @@ export class MessagesService {
     if (!result.affected) {
       throw new NotFoundException('Message not found');
     }
+
+    await this.realtime.sendToConversation(conversationId, 'message.deleted', {
+      id: messageId,
+      conversationId,
+    });
   }
 
   private async ensureParticipant(conversationId: number, userId: number): Promise<void> {
