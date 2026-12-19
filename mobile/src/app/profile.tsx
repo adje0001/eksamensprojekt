@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { Button, Field, FormMessage, Screen } from "@/components/form";
-import { api, errorMessage } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import { errorMessage } from "@/lib/api";
+import { useApi, useSession } from "@/lib/session";
 
 export default function Profile() {
-  const { token, signOut } = useSession();
+  const { signOut } = useSession();
+  const call = useApi();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -14,21 +15,22 @@ export default function Profile() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    api("/users/me", { token }).then((res) => {
-      if (res.status === 401 || res.status === 404) return signOut();
+    call("/users/me").then((res) => {
+      // 404: the account is gone, so log out (useApi already logs out on 401)
+      if (res.status === 404) return signOut();
       if (!res.ok) return setError(errorMessage(res.data));
       setFirstName(res.data.firstName);
       setLastName(res.data.lastName);
       setEmail(res.data.email);
     });
-  }, [token, signOut]);
+  }, [call, signOut]);
 
   async function save() {
     setPending(true);
     setMessage(undefined);
-    const res = await api("/users/me", { method: "PATCH", body: { firstName, lastName, email }, token });
+    const res = await call("/users/me", { method: "PATCH", body: { firstName, lastName, email } });
     setPending(false);
-    if (res.status === 401) return signOut();
+    if (res.status === 401) return;
     if (!res.ok) return setError(errorMessage(res.data));
 
     setError(undefined);
@@ -36,9 +38,10 @@ export default function Profile() {
   }
 
   async function deleteAccount() {
-    const res = await api("/users/me", { method: "DELETE", token });
-    // Anything but 401/404 that failed: keep the user logged in and say so, never claim success
-    if (!res.ok && res.status !== 401 && res.status !== 404) return setError(errorMessage(res.data));
+    const res = await call("/users/me", { method: "DELETE" });
+    if (res.status === 401) return;
+    // Anything but 404 that failed: keep the user logged in and say so, never claim success
+    if (!res.ok && res.status !== 404) return setError(errorMessage(res.data));
 
     await signOut();
     if (res.ok) Alert.alert("Account deleted");

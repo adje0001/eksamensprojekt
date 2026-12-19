@@ -21,7 +21,7 @@ You can also sign up with your own account.
 
 How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page. Conversations and messages are not in the web app yet (see Status).
 
-Mobile: sign up, log in, log out, edit profile and delete account work in Expo Go. Conversations and messages are next.
+Mobile: the same features as the web app, in Expo Go. Pull down on a screen to load new messages (no realtime yet).
 
 ## Status
 
@@ -29,8 +29,8 @@ Mobile: sign up, log in, log out, edit profile and delete account work in Expo G
 | -------------------------------- | ------- | ----------- | ------- |
 | Sign up, log in, log out         | Done    | Done        | Done    |
 | Edit profile, delete account     | Done    | Done        | Done    |
-| Conversations (direct and group) | Done    | In progress | Planned |
-| Messages (send, edit, delete)    | Done    | In progress | Planned |
+| Conversations (direct and group) | Done    | In progress | Done    |
+| Messages (send, edit, delete)    | Done    | In progress | Done    |
 | Realtime messages                | Planned | Planned     | Planned |
 
 ## Run it locally

@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Button, Field, FormMessage, Screen, styles } from "@/components/form";
 import { api, errorMessage } from "@/lib/api";
@@ -19,8 +19,9 @@ export default function Login() {
     setPending(false);
     if (!res.ok) return setError(errorMessage(res.data));
 
-    // The layout sees the token and shows the start screen
     await signIn(res.data.accessToken);
+    // Go to the start screen as a normal navigation, so it is focused and loads its data
+    router.replace("/");
   }
 
   return (
