@@ -22,8 +22,14 @@ First time only: `npx playwright install chromium` downloads the test browser.
 | --- | --- | --- |
 | `/signup` | No | Create an account (`POST /auth/signup`) |
 | `/login` | No | Log in (`POST /auth/login`). The JWT is stored in an httpOnly cookie |
-| `/` | Yes | Shows who is logged in (`GET /users/me`). Log out deletes the cookie |
+| `/` | Yes | Shows who is logged in (`GET /users/me`) and their conversations (`GET /conversations`). Log out deletes the cookie |
 | `/profile` | Yes | Change name and email (`PATCH /users/me`) or delete the account (`DELETE /users/me`) |
+| `/conversations/new` | Yes | Search for people (`GET /users?search=`) and start a direct conversation (one person) or a group (two or more, with a title) (`POST /conversations`) |
+| `/conversations/[id]` | Yes | Read the latest 50 messages and send one. Edit or delete your own messages. The creator can rename a group and delete the conversation. Someone outside the conversation gets "not found" |
+
+Not yet in the API, so not in the web app either:
+- Realtime: new messages from others show after **Refresh** (there is no WebSocket gateway yet).
+- Participants: the API does not list who is in a conversation, so a direct conversation shows as "Direct message" instead of the other person's name.
 
 ## How login works
 - The forms call Server Actions in `app/actions.ts`. They run on the Next.js server and call the API with `lib/api.ts`.
