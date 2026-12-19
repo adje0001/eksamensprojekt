@@ -1,7 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Text, View } from "react-native";
-import { Button, Field, FormMessage, Screen, styles } from "@/components/form";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import { Button, colors, Field, FormMessage, Screen, styles } from "@/components/form";
 import { MessageItem } from "@/components/message-item";
 import { errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/session";
@@ -119,14 +119,14 @@ export default function ConversationScreen() {
       <Stack.Screen options={{ title: conversationTitle(conversation) }} />
 
       {conversation.isGroup && isCreator && (
-        <View style={styles.field}>
+        <View style={[styles.card, styles.field]}>
           <Field label="Group title" value={title} onChangeText={setTitle} autoCapitalize="sentences" />
           <Button title="Rename" onPress={rename} />
           <FormMessage {...renameResult} />
         </View>
       )}
 
-      {messages.length === 0 && <Text>No messages yet. Say hello.</Text>}
+      {messages.length === 0 && <Text style={chat.empty}>No messages yet. Say hello.</Text>}
       {messages.map((message) => (
         <MessageItem
           key={message.id}
@@ -139,9 +139,11 @@ export default function ConversationScreen() {
         />
       ))}
 
-      <Field label="Message" value={body} onChangeText={setBody} multiline autoCapitalize="sentences" />
-      <FormMessage error={sendError} />
-      <Button title="Send" onPress={send} disabled={!body.trim()} />
+      <View style={[styles.card, styles.field, chat.composer]}>
+        <Field label="Message" value={body} onChangeText={setBody} multiline autoCapitalize="sentences" />
+        <FormMessage error={sendError} />
+        <Button title="Send" onPress={send} disabled={!body.trim()} />
+      </View>
 
       {isCreator && (
         <>
@@ -152,3 +154,8 @@ export default function ConversationScreen() {
     </Screen>
   );
 }
+
+const chat = StyleSheet.create({
+  empty: { color: colors.muted, textAlign: "center", paddingVertical: 24 },
+  composer: { marginTop: 8 },
+});

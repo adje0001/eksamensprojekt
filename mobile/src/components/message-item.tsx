@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
-import { Field, FormMessage, styles } from "./form";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import { colors, Field, FormMessage, styles } from "./form";
 
 // Answers undefined when it worked, or the error to show
 type Action = () => Promise<string | undefined>;
@@ -42,13 +42,13 @@ export function MessageItem({
   }
 
   return (
-    <View style={[styles.card, isMine && styles.mine]}>
+    <View style={[bubble.wrapper, isMine && bubble.wrapperMine]}>
       <Text style={styles.small}>
         {senderName} · {formatTime(createdAt)}
       </Text>
 
       {editing ? (
-        <>
+        <View style={[styles.card, bubble.editing]}>
           <Field label="Edit message" value={draft} onChangeText={setDraft} multiline autoCapitalize="sentences" />
           <View style={styles.row}>
             <Text style={styles.textButton} accessibilityRole="button" onPress={save}>
@@ -58,15 +58,17 @@ export function MessageItem({
               Cancel
             </Text>
           </View>
-        </>
+        </View>
       ) : (
-        <Text>{body}</Text>
+        <View style={[bubble.body, isMine && styles.mine]}>
+          <Text style={[bubble.text, isMine && bubble.textMine]}>{body}</Text>
+        </View>
       )}
 
       {isMine && !editing && (
-        <View style={styles.row}>
+        <View style={bubble.actions}>
           <Text
-            style={styles.textButton}
+            style={styles.small}
             accessibilityRole="button"
             onPress={() => {
               setDraft(body);
@@ -75,7 +77,7 @@ export function MessageItem({
           >
             Edit
           </Text>
-          <Text style={[styles.textButton, styles.error]} accessibilityRole="button" onPress={confirmDelete}>
+          <Text style={[styles.small, styles.error]} accessibilityRole="button" onPress={confirmDelete}>
             Delete
           </Text>
         </View>
@@ -84,3 +86,14 @@ export function MessageItem({
     </View>
   );
 }
+
+// Chat bubbles: your own messages on the right in dark, others on the left in light grey
+const bubble = StyleSheet.create({
+  wrapper: { alignSelf: "flex-start", maxWidth: "80%", gap: 4 },
+  wrapperMine: { alignSelf: "flex-end", alignItems: "flex-end" },
+  body: { backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
+  text: { fontSize: 16, color: colors.text },
+  textMine: { color: "#fff" },
+  editing: { alignSelf: "stretch", minWidth: 260 },
+  actions: { flexDirection: "row", gap: 16 },
+});

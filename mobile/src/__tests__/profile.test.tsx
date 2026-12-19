@@ -5,7 +5,7 @@ import { ada, apiReplies, apiRequests, loggedInAsAda, storedToken } from "@/test
 // Logged in on the start screen, then open the profile
 async function openProfile() {
   await loggedInAsAda();
-  await fireEvent.press(await screen.findByText("Edit profile"));
+  await fireEvent.press(await screen.findByText("Profile"));
   expect(await screen.findByDisplayValue("Lovelace")).toBeOnTheScreen();
 }
 

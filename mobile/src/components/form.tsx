@@ -57,40 +57,65 @@ export function Button({
   onPress,
   disabled,
   danger,
+  secondary,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   danger?: boolean;
+  secondary?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
-      style={[styles.button, danger && styles.danger, disabled && styles.disabled]}
+      style={[styles.button, danger && styles.danger, secondary && styles.secondary, disabled && styles.disabled]}
     >
-      <Text style={styles.buttonText}>{title}</Text>
+      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text>
     </Pressable>
   );
 }
 
+// The same zinc colours as the web app's Tailwind classes, so the two apps look alike
+export const colors = {
+  background: "#ffffff", // white
+  surface: "#f4f4f5", // zinc-100
+  border: "#e4e4e7", // zinc-200
+  text: "#18181b", // zinc-900
+  muted: "#71717a", // zinc-500
+  primary: "#18181b", // zinc-900
+  danger: "#dc2626", // red-600
+  success: "#16a34a", // green-600
+};
+
 export const styles = StyleSheet.create({
-  screen: { flexGrow: 1, gap: 12, padding: 24 },
-  field: { gap: 4 },
-  label: { fontSize: 14, fontWeight: "500" },
-  input: { borderWidth: 1, borderColor: "#a1a1aa", borderRadius: 6, padding: 10, fontSize: 16 },
-  error: { color: "#dc2626" },
-  message: { color: "#16a34a" },
-  button: { backgroundColor: "#18181b", borderRadius: 6, padding: 12, alignItems: "center" },
-  danger: { backgroundColor: "#dc2626" },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontWeight: "600" },
-  link: { textDecorationLine: "underline", textAlign: "center" },
-  textButton: { textDecorationLine: "underline" },
-  heading: { fontSize: 18, fontWeight: "600" },
-  small: { fontSize: 12, color: "#71717a" },
+  screen: { flexGrow: 1, gap: 14, padding: 20, backgroundColor: colors.background },
+  field: { gap: 6 },
+  label: { fontSize: 14, fontWeight: "600", color: colors.text },
+  input: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: colors.text,
+  },
+  error: { color: colors.danger },
+  message: { color: colors.success },
+  button: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: "center" },
+  danger: { backgroundColor: colors.danger },
+  secondary: { backgroundColor: colors.surface },
+  secondaryText: { color: colors.text },
+  disabled: { opacity: 0.4 },
+  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  link: { color: colors.muted, textAlign: "center", paddingVertical: 8 },
+  textButton: { color: colors.text, fontWeight: "600" },
+  heading: { fontSize: 22, fontWeight: "700", color: colors.text },
+  small: { fontSize: 12, color: colors.muted },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  card: { borderWidth: 1, borderColor: "#d4d4d8", borderRadius: 6, padding: 12, gap: 6 },
-  mine: { alignSelf: "flex-end", backgroundColor: "#f4f4f5" },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 4 },
+  mine: { alignSelf: "flex-end", backgroundColor: colors.primary },
 });
