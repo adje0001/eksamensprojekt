@@ -17,11 +17,17 @@ export function newUser(firstName = "Anna") {
 export type TestUser = ReturnType<typeof newUser>;
 
 // Creates a user through the API, so tests that are not about signup start faster
-export async function createUserViaApi(request: APIRequestContext, user: TestUser) {
+export async function createUserViaApi(
+  request: APIRequestContext,
+  user: TestUser,
+) {
   const res = await request.post(`${API_URL}/auth/signup`, {
     data: { ...user, confirmPassword: user.password },
   });
+
   expect(res.status()).toBe(201);
+
+  return res.json();
 }
 
 // Logs in through the API and returns the token, or null if the login fails
