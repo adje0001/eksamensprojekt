@@ -32,7 +32,8 @@ jobs:
 
   # 2. Database: roles, migrations and least privilege, against a real Postgres
   database:
-    name: Database roles and migrations
+    # The branch protection ruleset requires this exact name, so it keeps "seed" for now
+    name: Database roles, migrations and seed
     runs-on: ubuntu-latest
     services:
       postgres:
