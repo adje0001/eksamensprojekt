@@ -9,16 +9,23 @@ export const API_URL = `http://${host}:3000`;
 type ApiOptions = { method?: string; body?: unknown; token?: string | null };
 
 export async function api(path: string, { method = "GET", body, token }: ApiOptions = {}) {
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = res.status === 204 ? null : await res.json().catch(() => null);
-  return { ok: res.ok, status: res.status, data };
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    // fetch rejects when the phone cannot reach the API (API stopped, other Wi-Fi, no connection).
+    // Answer like a failed request, so every screen shows the error instead of crashing.
+    // Status 0: no HTTP answer at all, so it is never mistaken for 401 and does not log out.
+    return { ok: false, status: 0, data: { message: "Could not connect to the server" } };
+  }
 }
 
 // The API sends { message: string } or, for DTO validation errors, { message: string[] }

@@ -29,6 +29,19 @@ describe("login", () => {
     expect(await screen.findByText("Invalid email or password")).toBeOnTheScreen();
     expect(await storedToken()).toBeNull();
   });
+
+  it("shows an error when the API cannot be reached, and can try again", async () => {
+    await renderApp();
+    jest.mocked(fetch).mockRejectedValueOnce(new TypeError("Network request failed"));
+
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "secret123");
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByText("Could not connect to the server")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+    expect(await storedToken()).toBeNull();
+  });
 });
 
 describe("signup", () => {
