@@ -8,7 +8,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 
 - API: NestJS 12 (MVC) + TypeScript 6, ESM, in `api/`. Required by the Fullstack course
 - Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile edit and account delete. Conversations and messages not on `main` yet
-- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Has signup, login, logout, profile edit and account delete. Conversations and messages not built yet
+- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Same features as the web app: account, profile, conversations and messages. No realtime yet (pull to refresh)
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
 - Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)

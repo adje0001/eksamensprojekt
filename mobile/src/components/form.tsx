@@ -1,16 +1,36 @@
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { useState, type ReactNode } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 
 // Parts shared by the screens
 
 // The iOS header is see-through and the screen starts behind it. "automatic" moves the content
-// down below the header, so the first field is not hidden under it.
-export function Screen({ children }: { children: ReactNode }) {
+// down below the header, so the first field is not hidden under it. With onRefresh the user
+// can pull down to load again (there are no realtime updates in the app yet).
+export function Screen({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<void> }) {
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function refresh() {
+    setRefreshing(true);
+    await onRefresh?.();
+    setRefreshing(false);
+  }
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.screen}
       keyboardShouldPersistTaps="handled"
+      refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={refresh} />}
     >
       {children}
     </ScrollView>
@@ -67,4 +87,10 @@ export const styles = StyleSheet.create({
   disabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontWeight: "600" },
   link: { textDecorationLine: "underline", textAlign: "center" },
+  textButton: { textDecorationLine: "underline" },
+  heading: { fontSize: 18, fontWeight: "600" },
+  small: { fontSize: 12, color: "#71717a" },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
+  card: { borderWidth: 1, borderColor: "#d4d4d8", borderRadius: 6, padding: 12, gap: 6 },
+  mine: { alignSelf: "flex-end", backgroundColor: "#f4f4f5" },
 });

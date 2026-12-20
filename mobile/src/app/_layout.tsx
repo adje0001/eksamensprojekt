@@ -22,11 +22,17 @@ function RootNavigator() {
     if (!isLoading) SplashScreen.hide();
   }, [isLoading]);
 
+  // Until the stored token is read, the splash screen is still up. Showing the screens now
+  // would first open login and then jump to the start screen.
+  if (isLoading) return null;
+
   return (
     <Stack>
       <Stack.Protected guard={!!token}>
         <Stack.Screen name="index" options={{ title: "Chat app" }} />
         <Stack.Screen name="profile" options={{ title: "Edit profile" }} />
+        <Stack.Screen name="conversations/new" options={{ title: "New conversation" }} />
+        <Stack.Screen name="conversations/[id]" options={{ title: "Conversation" }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="login" options={{ title: "Log in" }} />
