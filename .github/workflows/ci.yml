@@ -116,7 +116,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
-  # 4. Mobile client (Expo): lint, typecheck, Expo config check
+  # 4. Mobile client (Expo): lint, typecheck, Expo config check, Jest tests.
+  # The job name stays the same, because branch protection requires it by name.
   mobile:
     name: Mobile lint, typecheck, doctor
     runs-on: ubuntu-latest
@@ -134,6 +135,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npx expo-doctor
+      - run: npm test
 
   # 5. End-to-end: the web app in a real browser against the real API and database
   e2e:

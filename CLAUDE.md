@@ -8,13 +8,13 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 
 - API: NestJS 12 (MVC) + TypeScript 6, ESM, in `api/`. Required by the Fullstack course
 - Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile edit and account delete. Conversations and messages not on `main` yet
-- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Skeleton only: one placeholder screen
+- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Has signup, login, logout, profile edit and account delete. Conversations and messages not built yet
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
 - Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)
 - Version control: GitHub + GitHub Flow
 - CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
-- Tests: Jest + Supertest (API), Playwright (web E2E). No mobile E2E tool chosen yet
+- Tests: Jest + Supertest (API), Playwright (web E2E), Jest + jest-expo + React Native Testing Library (mobile, faked API, no E2E)
 - Lint: ESLint
 - Project management: GitHub Projects (Kanban), user stories, MoSCoW
 
@@ -25,7 +25,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `web/` is the only web client. Expo can also build for the browser, but we do not use that: `mobile/` targets iOS and Android only.
 - Do not put business logic or DB access in Next.js Route Handlers or Server Actions. Mobile could not use it, and rules would have to be enforced twice.
 - Realtime messages (planned, not built yet): a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io). Both clients subscribe to it.
-- Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile will keep it in `expo-secure-store` (planned, not installed yet).
+- Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile keeps it in `expo-secure-store`.
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
 - Scope (MoSCoW): Must = API (auth, conversations, messages, realtime) + full web client. Should = mobile client with login, conversation list, read and send messages. Could = push notifications, images, typing indicator.
 
@@ -48,7 +48,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 Run npm commands inside the app folder (`api/`, `web/` or `mobile/`). The API needs the DB running first (`docker compose up -d db`).
 
 - Web: `npm run dev` (http://localhost:3001, the API uses 3000), `npm run lint`, `npm run typecheck`, `npm run build`
-- Mobile: `npm start` (Expo Go), `npm run lint`, `npm run typecheck`, `npx expo-doctor`. Add packages with `npx expo install <pkg>`
+- Mobile: `npm start` (Expo Go), `npm run lint`, `npm run typecheck`, `npm test`, `npx expo-doctor`. Add packages with `npx expo install <pkg>`
 
 API:
 

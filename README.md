@@ -21,14 +21,14 @@ You can also sign up with your own account.
 
 How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page. Conversations and messages are not in the web app yet (see Status).
 
-Mobile: there is no app to install yet. It is planned.
+Mobile: sign up, log in, log out, edit profile and delete account work in Expo Go. Conversations and messages are next.
 
 ## Status
 
 | Feature                          | API     | Web         | Mobile  |
 | -------------------------------- | ------- | ----------- | ------- |
-| Sign up, log in, log out         | Done    | Done        | Planned |
-| Edit profile, delete account     | Done    | Done        | Planned |
+| Sign up, log in, log out         | Done    | Done        | Done    |
+| Edit profile, delete account     | Done    | Done        | Done    |
 | Conversations (direct and group) | Done    | In progress | Planned |
 | Messages (send, edit, delete)    | Done    | In progress | Planned |
 | Realtime messages                | Planned | Planned     | Planned |
@@ -46,7 +46,7 @@ docker compose up -d --build  # database, migrations and API on http://localhost
 cd web && npm install && npm run dev  # web on http://localhost:3001
 ```
 
-Mobile: `cd mobile && npm install && npm start`, then scan the QR code with Expo Go (phone on the same Wi-Fi). Today it shows a placeholder screen.
+Mobile: `cd mobile && npm install && npm start`, then scan the QR code with Expo Go (phone on the same Wi-Fi). The app finds the API on the computer that runs Expo (port 3000), so start the API first.
 
 ## Architecture
 
