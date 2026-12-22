@@ -183,8 +183,23 @@ ports without replying, so the script gives up after 3 seconds per port (`nc -G 
 | Server | The dev-only role `claude_ro` does not exist |
 | Server | `db`, `api` and `web` publish no ports, `caddy` publishes only 80 and 443 |
 
-Output from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1, 4 December 2026),
-before Caddy and HTTPS were added. The server address is replaced by `<server-ip>`:
+Output from your own computer after the move to HTTPS (22 December 2026). The server
+address is replaced by `<server-ip>`:
+
+```
+$ scripts/verify-prod.sh <server-ip>
+Checks from outside the server
+OK    web app answers on https://<server>/login with a valid certificate
+OK    API answers on https://<server>/api/health
+OK    http:// redirects to https://
+OK    Postgres (5432) is not reachable from outside
+OK    API and web (3000) are not reachable from outside
+
+All checks passed
+```
+
+Output on the server from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1,
+4 December 2026), before Caddy was added, so without the `web` and `caddy` port checks:
 
 ```
 $ sudo scripts/verify-prod.sh --on-server
@@ -200,15 +215,8 @@ OK    api publishes no ports
 All checks passed
 ```
 
-```
-$ scripts/verify-prod.sh <server-ip>
-Checks from outside the server
-OK    web app answers on http://<server>/login
-OK    Postgres (5432) is not reachable from outside
-OK    API (3000) is not reachable from outside
-
-All checks passed
-```
+Run the check from your own computer, not on the server: from the server, traffic to its own
+address does not pass the firewall the same way, so the closed-port checks prove less.
 
 ## Update to a new version
 
