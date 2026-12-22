@@ -7,7 +7,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 ## Stack
 
 - API: NestJS 12 (MVC) + TypeScript 6, ESM, in `api/`. Required by the Fullstack course
-- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile edit and account delete. Conversations and messages not on `main` yet
+- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile, conversations and messages. No realtime yet (Refresh button)
 - Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Same features as the web app: account, profile, conversations and messages. No realtime yet (pull to refresh)
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
 - Database: PostgreSQL 17 + TypeORM
@@ -24,7 +24,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `web/` (Next.js) and `mobile/` (Expo) are clients. Both call the API over HTTP. Neither talks to the database.
 - `web/` is the only web client. Expo can also build for the browser, but we do not use that: `mobile/` targets iOS and Android only.
 - Do not put business logic or DB access in Next.js Route Handlers or Server Actions. Mobile could not use it, and rules would have to be enforced twice.
-- Realtime messages (planned, not built yet): a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io). Both clients subscribe to it.
+- Realtime messages: a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io) in `api/src/realtime/`. Built in the API. The clients do not subscribe yet.
 - Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile keeps it in `expo-secure-store`.
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
 - Scope (MoSCoW): Must = API (auth, conversations, messages, realtime) + full web client. Should = mobile client with login, conversation list, read and send messages. Could = push notifications, images, typing indicator.
