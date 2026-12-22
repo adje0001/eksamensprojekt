@@ -48,13 +48,15 @@ test("9. a user starts a direct conversation, and the other person can read the 
   await page.getByRole("button", { name: "Start conversation" }).click();
 
   await expect(page).toHaveURL(/\/conversations\/\d+$/);
+  await expect(page.getByRole("heading", { name: "Bo Jensen" })).toBeVisible();
   await send(page, "Hej Bo!");
 
   // Bo, in his own browser context so the two cookies do not mix
   const boContext = await browser.newContext();
   const boPage = await boContext.newPage();
   await logInViaForm(boPage, bo);
-  await boPage.getByRole("link", { name: /Direct message/ }).click();
+  // A direct conversation shows the other person's name
+  await boPage.getByRole("link", { name: /Anna Jensen/ }).click();
   await expect(boPage.getByText("Hej Bo!")).toBeVisible();
   await expect(boPage.getByText(/Anna Jensen ·/)).toBeVisible();
   await boContext.close();

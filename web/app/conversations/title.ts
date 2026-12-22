@@ -1,7 +1,10 @@
 import type { Conversation } from "@/lib/types";
 
-// Direct conversations have no title in the API, and the API does not list the participants,
-// so there is no name to show for them yet.
-export function conversationTitle(conversation: Conversation) {
-  return conversation.title ?? "Direct message";
+// A group shows its title. A direct conversation has no title, so it shows the other person.
+// If they deleted their account, only the current user is left in the conversation.
+export function conversationTitle(conversation: Conversation, currentUserId: number) {
+  if (conversation.title) return conversation.title;
+
+  const other = conversation.participants.find((participant) => participant.id !== currentUserId);
+  return other ? `${other.firstName} ${other.lastName}` : "Deleted user";
 }

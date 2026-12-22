@@ -46,7 +46,10 @@ async function Welcome() {
 }
 
 async function Conversations() {
-  const conversations = await apiGet<Conversation[]>("/conversations");
+  const [user, conversations] = await Promise.all([
+    getCurrentUser(),
+    apiGet<Conversation[]>("/conversations"),
+  ]);
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
@@ -65,7 +68,7 @@ async function Conversations() {
                 href={`/conversations/${conversation.id}`}
                 className="flex justify-between px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900"
               >
-                <span>{conversationTitle(conversation)}</span>
+                <span>{conversationTitle(conversation, user.id)}</span>
                 <span className="text-sm text-zinc-500">{conversation.isGroup ? "Group" : "Direct"}</span>
               </Link>
             </li>
