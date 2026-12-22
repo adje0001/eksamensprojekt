@@ -68,7 +68,7 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{conversationTitle(conversation)}</h1>
+        <h1 className="text-2xl font-semibold">{conversationTitle(conversation, user.id)}</h1>
         <RefreshButton />
       </div>
 

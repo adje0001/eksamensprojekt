@@ -4,13 +4,9 @@ import { redirect } from "next/navigation";
 import { api } from "./api";
 import { getToken } from "./session";
 
-export type Conversation = {
-  id: number;
-  title: string | null;
-  isGroup: boolean;
-  createdById: number | null;
-  createdAt: string;
-};
+import type { Conversation } from "./types";
+
+export type { Conversation };
 
 export async function getConversations(): Promise<Conversation[]> {
   const token = await getToken();

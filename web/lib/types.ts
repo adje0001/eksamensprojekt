@@ -8,6 +8,7 @@ export type Conversation = {
   isGroup: boolean;
   createdById: number | null;
   createdAt: string;
+  participants: PublicUser[]; // everyone in the conversation, including the current user
 };
 
 export type Message = {

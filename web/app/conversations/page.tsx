@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import { getCurrentUser } from "@/lib/auth";
 import {
     getConversations,
     type Conversation,
 } from "@/lib/conversations";
+import { conversationTitle } from "./title";
 
 export default function ConversationsPage() {
     return (
@@ -22,7 +24,10 @@ export default function ConversationsPage() {
 }
 
 async function ConversationList() {
-    const conversations = await getConversations();
+    const [user, conversations] = await Promise.all([
+        getCurrentUser(),
+        getConversations(),
+    ]);
 
     if (conversations.length === 0) {
         return (
@@ -41,6 +46,7 @@ async function ConversationList() {
                 <ConversationItem
                     key={conversation.id}
                     conversation={conversation}
+                    currentUserId={user.id}
                 />
             ))}
         </ul>
@@ -49,12 +55,12 @@ async function ConversationList() {
 
 function ConversationItem({
     conversation,
+    currentUserId,
 }: {
     conversation: Conversation;
+    currentUserId: number;
 }) {
-    const name =
-        conversation.title ??
-        `Direct conversation #${conversation.id}`;
+    const name = conversationTitle(conversation, currentUserId);
 
     return (
         <li className="rounded border p-4">
