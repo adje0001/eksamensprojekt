@@ -81,8 +81,10 @@ on_server() {
   only_caddy_ports() {
     local id ports
     id=$("${compose[@]}" ps -q caddy) && [ -n "$id" ] || return 1
-    ports=$(docker inspect --format '{{range $port, $_ := .HostConfig.PortBindings}}{{$port}} {{end}}' "$id")
-    [ "$ports" = "443/tcp 80/tcp " ]
+    # One port per line, sorted: docker inspect does not promise an order
+    ports=$(docker inspect --format '{{range $port, $_ := .HostConfig.PortBindings}}{{$port}}{{"\n"}}{{end}}' "$id" |
+      sort | xargs)
+    [ "$ports" = "443/tcp 80/tcp" ]
   }
 
   echo "Checks on the server"
