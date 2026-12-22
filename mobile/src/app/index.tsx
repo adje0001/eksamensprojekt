@@ -49,7 +49,7 @@ export default function Home() {
 
       {conversations?.length === 0 && <Text style={home.empty}>No conversations yet.</Text>}
       {conversations?.map((conversation) => {
-        const title = conversationTitle(conversation);
+        const title = conversationTitle(conversation, user?.id);
         return (
           <Link key={conversation.id} href={`/conversations/${conversation.id}`} asChild>
             <Pressable style={home.item}>
