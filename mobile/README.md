@@ -14,6 +14,7 @@ npm test           # Jest tests in src/__tests__/
 - Screens live in `src/app/` (Expo Router: one file per screen, `_layout.tsx` defines navigation).
 - Other code (components, hooks) goes in `src/`, outside `src/app/`.
 - The JWT is kept in `expo-secure-store` (`src/lib/session.tsx`). `_layout.tsx` shows login and signup without a token, the other screens with one.
+- Styling uses React Native's `StyleSheet`, no Tailwind (NativeWind does not support this Expo SDK yet). Shared colours and styles are in `src/components/form.tsx`, with the same zinc colours as the web app. The app is light mode only (`userInterfaceStyle` in `app.json`).
 - The API address is the computer running the Expo dev server, port 3000 (`src/lib/api.ts`). The phone must be on the same Wi-Fi.
 - Tests render the real screens and layout with `renderRouter`, with `fetch` and secure storage faked (`src/testing/app.ts`). The fake API answers by route (`apiReplies("GET /conversations", 200, [...])`), because screens make several calls at once. `fireEvent` is async in RNTL 14, so always `await` it.
 - Add packages with `npx expo install <package>`, not `npm install`, so versions match the Expo SDK.

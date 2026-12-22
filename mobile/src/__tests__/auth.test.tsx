@@ -102,8 +102,9 @@ describe("protected screens", () => {
   it("logs out and forgets the token", async () => {
     await loggedInAsAda();
     await screen.findByText("Logged in as Ada Lovelace");
+    await fireEvent.press(screen.getByText("Profile"));
 
-    await fireEvent.press(screen.getByRole("button", { name: "Log out" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Log out" }));
 
     expect(await screen.findByRole("button", { name: "Log in" })).toBeOnTheScreen();
     expect(await storedToken()).toBeNull();

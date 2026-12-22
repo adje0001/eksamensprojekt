@@ -1,5 +1,6 @@
-import { SplashScreen, Stack } from "expo-router";
+import { Link, SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
+import { colors, styles } from "@/components/form";
 import { SessionProvider, useSession } from "@/lib/session";
 
 // Keep the splash screen up until we know whether a token is stored
@@ -27,10 +28,29 @@ function RootNavigator() {
   if (isLoading) return null;
 
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        // A solid header, so content that scrolls up disappears behind it instead of showing through
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: true,
+        headerTintColor: colors.text,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Protected guard={!!token}>
-        <Stack.Screen name="index" options={{ title: "Chat app" }} />
-        <Stack.Screen name="profile" options={{ title: "Edit profile" }} />
+        <Stack.Screen
+          name="index"
+          options={{
+            title: "Chat app",
+            // Account things go top right, where users of mobile apps look for them
+            headerRight: () => (
+              <Link href="/profile" style={styles.textButton}>
+                Profile
+              </Link>
+            ),
+          }}
+        />
+        <Stack.Screen name="profile" options={{ title: "Profile" }} />
         <Stack.Screen name="conversations/new" options={{ title: "New conversation" }} />
         <Stack.Screen name="conversations/[id]" options={{ title: "Conversation" }} />
       </Stack.Protected>

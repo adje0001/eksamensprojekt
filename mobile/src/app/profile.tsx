@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
-import { Button, Field, FormMessage, Screen } from "@/components/form";
+import { Alert, StyleSheet, Text, View } from "react-native";
+import { Button, colors, Field, FormMessage, Screen, styles } from "@/components/form";
 import { errorMessage } from "@/lib/api";
 import { useApi, useSession } from "@/lib/session";
 
@@ -62,7 +62,17 @@ export default function Profile() {
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <FormMessage error={error} message={message} />
       <Button title="Save changes" onPress={save} disabled={pending} />
-      <Button title="Delete account" onPress={confirmDelete} danger />
+      <Button title="Log out" onPress={signOut} secondary />
+
+      {/* The dangerous action stands apart at the bottom, so it is not pressed by mistake */}
+      <View style={profile.dangerZone}>
+        <Text style={styles.small}>Deleting your account removes it for good.</Text>
+        <Button title="Delete account" onPress={confirmDelete} danger />
+      </View>
     </Screen>
   );
 }
+
+const profile = StyleSheet.create({
+  dangerZone: { marginTop: "auto", paddingTop: 24, gap: 8, borderTopWidth: 1, borderTopColor: colors.border },
+});
