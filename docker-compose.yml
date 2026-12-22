@@ -51,6 +51,9 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
       # Signs and verifies login tokens. Long random value, see .env.example
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Login and signup attempts a minute per IP. High in dev, because the E2E tests (also in CI)
+      # log in many times from one address. Production uses 10. Try it: AUTH_RATE_LIMIT=3 docker compose up -d api
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-1000}
     ports:
       - "3000:3000"
     depends_on:
