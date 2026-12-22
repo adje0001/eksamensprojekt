@@ -36,6 +36,9 @@ Caddy renews it on its own. Ports 80 and 443 must be open for Let's Encrypt to c
   client's address and not Caddy's. Needed for rate limiting by IP.
 - The mobile app talks to `https://65.109.229.17/api` (see `mobile/README.md`). Socket.io clients
   connect to `https://65.109.229.17` with the option `path: "/api/socket.io/"`.
+- Realtime in the browser: `PUBLIC_API_URL: /api` (set in `docker-compose.prod.yml`) tells the web
+  app where the socket is. Web and API share the origin, so the browser sends the login cookie with
+  the socket handshake, and the API reads the token from it.
 
 ## Rate limiting on login and signup
 

@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Text, View } from "react-native";
 import { Button, colors, Field, FormMessage, Screen, styles } from "@/components/form";
 import { MessageItem } from "@/components/message-item";
 import { errorMessage } from "@/lib/api";
-import { useApi } from "@/lib/session";
+import { useApi, useRealtime } from "@/lib/session";
 import { conversationTitle, fullName, type Conversation, type Message, type PublicUser } from "@/lib/types";
 
 export default function ConversationScreen() {
@@ -48,6 +48,9 @@ export default function ConversationScreen() {
     setMessages(loaded);
     setNames(new Map(found.map((user) => [user.id, fullName(user)])));
   }, [call, id]);
+
+  // New, edited and deleted messages from others show without pulling to refresh
+  useRealtime(load);
 
   useFocusEffect(
     useCallback(() => {

@@ -38,6 +38,20 @@ describe('Realtime events (integration)', () => {
       socket.on('connect_error', () => resolve(socket));
     });
 
+  // Like the web app in a browser: no auth.token, the JWT comes in the Cookie header
+  // (the browser sends the httpOnly "token" cookie with the handshake)
+  const connectWithCookie = (cookie: string) =>
+    new Promise<Socket>((resolve) => {
+      const socket = io(url, {
+        extraHeaders: { Cookie: cookie },
+        transports: ['websocket'],
+        reconnection: false,
+      });
+      sockets.push(socket);
+      socket.on('connect', () => resolve(socket));
+      socket.on('connect_error', () => resolve(socket));
+    });
+
   // Collects every event a socket receives, so a test can check what did (not) arrive
   const record = (socket: Socket) => {
     const events: { event: string; data: { id: number | string } }[] = [];
@@ -82,6 +96,36 @@ describe('Realtime events (integration)', () => {
 
     expect(noToken.connected).toBe(false);
     expect(badToken.connected).toBe(false);
+  });
+
+  it('accepts the token from the cookie, as the web app sends it, and delivers events', async () => {
+    const anna = await createUser('Anna');
+    const bo = await createUser('Bo');
+
+    const boSocket = await connectWithCookie(`theme=dark; token=${bo.token}`);
+    expect(boSocket.connected).toBe(true);
+    const boEvents = record(boSocket);
+
+    const conversation = await http()
+      .post('/conversations')
+      .set('Authorization', `Bearer ${anna.token}`)
+      .send({ isGroup: false, participantIds: [bo.id] });
+    await http()
+      .post(`/conversations/${conversation.body.id}/messages`)
+      .set('Authorization', `Bearer ${anna.token}`)
+      .send({ body: 'Hej via cookie' });
+
+    await waitFor(boEvents, 'message.created');
+  });
+
+  it('refuses a cookie without a valid token', async () => {
+    const bo = await createUser('Bo');
+
+    const badToken = await connectWithCookie('token=not-a-real-token');
+    const otherCookie = await connectWithCookie(`session=${bo.token}`);
+
+    expect(badToken.connected).toBe(false);
+    expect(otherCookie.connected).toBe(false);
   });
 
   it('sends conversation and message events to participants only', async () => {

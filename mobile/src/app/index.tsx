@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, FormMessage, Screen, styles } from "@/components/form";
 import { errorMessage } from "@/lib/api";
-import { useApi, useSession } from "@/lib/session";
+import { useApi, useRealtime, useSession } from "@/lib/session";
 import { conversationTitle, type Conversation, type CurrentUser } from "@/lib/types";
 
 // Start screen: who is logged in and their conversations
@@ -23,6 +23,9 @@ export default function Home() {
     setUser(me.data);
     setConversations(list.data);
   }, [call, signOut]);
+
+  // A new conversation or message from someone else shows right away
+  useRealtime(load);
 
   // Load again each time the screen is shown, e.g. after creating or deleting a conversation
   useFocusEffect(

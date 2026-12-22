@@ -11,11 +11,11 @@ import {
   sendMessage,
 } from "../../actions";
 import { pageClass } from "../../ui/field";
+import { RealtimeRefresh } from "../../realtime-refresh";
 import { conversationTitle } from "../title";
 import {
   DeleteConversationButton,
   MessageItem,
-  RefreshButton,
   RenameForm,
   SendMessageForm,
 } from "./conversation-forms";
@@ -67,10 +67,8 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{conversationTitle(conversation, user.id)}</h1>
-        <RefreshButton />
-      </div>
+      <RealtimeRefresh apiUrl={process.env.PUBLIC_API_URL ?? null} />
+      <h1 className="text-2xl font-semibold">{conversationTitle(conversation, user.id)}</h1>
 
       {conversation.isGroup && isCreator && (
         <RenameForm title={conversation.title ?? ""} action={renameConversation.bind(null, conversationId)} />

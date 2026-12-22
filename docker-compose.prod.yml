@@ -75,6 +75,8 @@ services:
       # The Next.js server calls the API over the Docker network, not through Caddy
       API_URL: ${API_URL:?set API_URL in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:?set COOKIE_SECURE in .env}
+      # The API as the browser sees it (realtime socket): same origin, through Caddy's /api/*
+      PUBLIC_API_URL: /api
     depends_on:
       api:
         condition: service_healthy

@@ -127,3 +127,78 @@ test("14. conversation pages need login (denied access)", async ({ page }) => {
     await expect(page).toHaveURL("/login");
   }
 });
+
+// Collects the socket.io packets the page receives, one list per socket (each page opens its own),
+// from the first packet on. "40" is the connect packet, "42[...]" an event.
+function socketFrames(page: Page) {
+  const sockets: string[][] = [];
+  page.on("websocket", (ws) => {
+    if (!ws.url().includes("/socket.io/")) return;
+    const frames: string[] = [];
+    sockets.push(frames);
+    ws.on("framereceived", (frame) => frames.push(String(frame.payload)));
+  });
+  return sockets;
+}
+
+// Waits until the page's newest socket has connected, so no event is sent before it listens
+async function connected(sockets: string[][]) {
+  await expect.poll(() => sockets.at(-1)?.some((frame) => frame.startsWith("40")) ?? false).toBe(true);
+}
+
+test("15. the other participant sees new, edited and deleted messages without reloading (realtime)", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const id = await createConversationViaApi(request, anna, bo);
+  await logInViaForm(page, anna);
+  await page.goto(`/conversations/${id}`);
+
+  // Bo has the same conversation open in his own browser
+  const boContext = await browser.newContext();
+  const boPage = await boContext.newPage();
+  const boSockets = socketFrames(boPage);
+  await logInViaForm(boPage, bo);
+  await boPage.goto(`/conversations/${id}`);
+  await expect(boPage.getByRole("heading", { name: "Anna Jensen" })).toBeVisible();
+  await connected(boSockets);
+
+  await send(page, "Hej Bo, realtime");
+  await expect(boPage.getByText("Hej Bo, realtime")).toBeVisible({ timeout: 2000 });
+
+  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Edit message").fill("Rettet besked");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(boPage.getByText("Rettet besked")).toBeVisible({ timeout: 2000 });
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(boPage.getByText("Rettet besked")).not.toBeVisible({ timeout: 2000 });
+
+  await boContext.close();
+});
+
+test("16. a user outside the conversation receives nothing (realtime, denied access)", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const id = await createConversationViaApi(request, anna, bo);
+  await logInViaForm(page, anna);
+  await page.goto(`/conversations/${id}`);
+
+  // Carl is logged in on the start page, which lists his conversations live
+  const carlContext = await browser.newContext();
+  const carlPage = await carlContext.newPage();
+  const carlSockets = socketFrames(carlPage);
+  await logInViaForm(carlPage, carl);
+  await connected(carlSockets);
+
+  await send(page, "Kun til Bo");
+  await page.waitForTimeout(1000);
+
+  // socket.io events arrive as "42[...]". Pings ("2") are fine
+  expect(carlSockets.flat().filter((frame) => frame.startsWith("42"))).toEqual([]);
+  await carlContext.close();
+});

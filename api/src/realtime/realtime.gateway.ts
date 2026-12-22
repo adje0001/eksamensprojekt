@@ -8,7 +8,9 @@ import type { JwtPayload } from '../auth/jwt-auth.guard.js';
 import { ConversationParticipant } from '../conversations/entities/conversation-participant.entity.js';
 
 // Realtime events over socket.io, on the same port as the HTTP API.
-// The client sends its JWT when it connects: io(url, { auth: { token } }).
+// The client sends its JWT when it connects. Mobile: io(url, { auth: { token } }).
+// Web: the JWT is in an httpOnly cookie that browser JavaScript cannot read, so the browser sends
+// it in the Cookie header of the handshake instead (same origin behind Caddy, same site in dev).
 // Each user joins the room "user:<id>", so an event reaches all of that user's devices.
 // Clients only listen. Every change still goes through the HTTP routes and their rules.
 //
@@ -17,6 +19,16 @@ import { ConversationParticipant } from '../conversations/entities/conversation-
 // - conversation.deleted: { id }
 // - message.created, message.updated: the message
 // - message.deleted: { id, conversationId }
+// The "token" cookie that the web app sets (web/lib/token-cookie.ts). It is sameSite "lax", so a
+// browser does not send it when another site opens a socket to the API.
+function tokenFromCookie(header: string | undefined): string | undefined {
+  const pair = header
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('token='));
+  return pair && decodeURIComponent(pair.slice('token='.length));
+}
+
 @WebSocketGateway()
 export class RealtimeGateway implements OnGatewayInit {
   @WebSocketServer()
@@ -35,9 +47,9 @@ export class RealtimeGateway implements OnGatewayInit {
   afterInit(server: Server): void {
     server.use(async (socket, next) => {
       try {
-        const payload = await this.jwt.verifyAsync<JwtPayload & { exp: number }>(
-          socket.handshake.auth.token,
-        );
+        const token =
+          socket.handshake.auth.token ?? tokenFromCookie(socket.handshake.headers.cookie);
+        const payload = await this.jwt.verifyAsync<JwtPayload & { exp: number }>(token);
         await socket.join(`user:${payload.sub}`);
 
         // The token is only checked here, so close the socket when the token expires
