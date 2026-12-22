@@ -9,8 +9,8 @@ export function configureApp(app: INestApplication): void {
 
   // In production the API sits behind one reverse proxy (Caddy, see Caddyfile). Trust exactly
   // that one hop, so req.ip is the client's address from X-Forwarded-For, not Caddy's.
-  // Safe because only Caddy and web can reach the API. Note: web's server calls the API directly,
-  // so for web requests req.ip is the web container, not the browser.
+  // Safe because only Caddy and web can reach the API. Web's server calls the API directly, so on
+  // login and signup it sends the browser's address on in X-Forwarded-For (web/app/actions.ts).
   (app as NestExpressApplication).set('trust proxy', 1);
 
   // Validate every request body against its DTO. whitelist strips unknown fields and

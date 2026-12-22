@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, errorMessage } from "@/lib/api";
 import { clearToken, getToken, setToken } from "@/lib/session";
@@ -12,6 +13,12 @@ export type FormState = { error?: string; message?: string; values?: Record<stri
 
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
 
+// The browser's address. The API rate-limits login and signup per client IP, and without this it
+// would see the web server's address for every user. In production Caddy sets X-Forwarded-For to
+// the real client (it drops one sent by the browser). Without Caddy (dev), Next.js only sets it from
+// the socket if the browser sent none, so a browser could pick its own address: safe only behind Caddy.
+const clientIp = async () => (await headers()).get("x-forwarded-for");
+
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = {
     firstName: field(formData, "firstName"),
@@ -20,6 +27,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   };
   const res = await api("/auth/signup", {
     method: "POST",
+    forwardedFor: await clientIp(),
     body: {
       ...values,
       password: field(formData, "password"),
@@ -36,6 +44,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const email = field(formData, "email");
   const res = await api("/auth/login", {
     method: "POST",
+    forwardedFor: await clientIp(),
     body: { email, password: field(formData, "password") },
   });
   if (!res.ok) return { error: errorMessage(res.data), values: { email } };

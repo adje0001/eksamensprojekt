@@ -1,6 +1,9 @@
 import { fireEvent, screen } from "expo-router/testing-library";
 import { ada, apiReplies, apiRequests, loggedInAsAda, renderApp, storedToken } from "@/testing/app";
 
+// What the API answers with 429 (api/src/auth/rate-limit.guard.ts)
+const TOO_MANY = "Too many attempts. Please wait a minute and try again.";
+
 describe("login", () => {
   it("logs in, keeps the token and shows the start screen", async () => {
     await renderApp();
@@ -27,6 +30,18 @@ describe("login", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
 
     expect(await screen.findByText("Invalid email or password")).toBeOnTheScreen();
+    expect(await storedToken()).toBeNull();
+  });
+
+  it("shows the rate limit message after too many attempts", async () => {
+    await renderApp();
+    apiReplies("POST /auth/login", 429, { message: TOO_MANY });
+
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "secret123");
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+
+    expect(await screen.findByText(TOO_MANY)).toBeOnTheScreen();
     expect(await storedToken()).toBeNull();
   });
 
@@ -78,6 +93,15 @@ describe("signup", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
 
     expect(await screen.findByText("Email is already registered")).toBeOnTheScreen();
+  });
+
+  it("shows the rate limit message after too many attempts", async () => {
+    await fillSignup();
+    apiReplies("POST /auth/signup", 429, { message: TOO_MANY });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sign up" }));
+
+    expect(await screen.findByText(TOO_MANY)).toBeOnTheScreen();
   });
 });
 

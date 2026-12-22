@@ -37,6 +37,19 @@ Caddy renews it on its own. Ports 80 and 443 must be open for Let's Encrypt to c
 - The mobile app talks to `https://65.109.229.17/api` (see `mobile/README.md`). Socket.io clients
   connect to `https://65.109.229.17` with the option `path: "/api/socket.io/"`.
 
+## Rate limiting on login and signup
+
+`POST /auth/login` and `POST /auth/signup` allow 10 attempts a minute per client IP each. More
+gives `429 Too Many Requests` with "Too many attempts. Please wait a minute and try again.",
+which the web and mobile forms show. Other routes are not limited.
+
+- `AUTH_RATE_LIMIT` in `.env` changes the number (optional, 10 if not set). Dev Compose uses
+  1000, because the E2E tests log in many times from one address.
+- Web requests: the Next.js server sends the browser's address (from Caddy's `X-Forwarded-For`)
+  on to the API. Otherwise every web user would share the web container's address.
+- The counts are kept in the API's memory (`api/src/auth/rate-limit.guard.ts`). They reset when
+  the API restarts. Fine for one API container.
+
 What is different from dev:
 
 - `02-claude-readonly.sql` does not run. The role `claude_ro` has a known password and is dev only.
@@ -269,6 +282,7 @@ sudo docker compose -f docker-compose.prod.yml restart api   # restart one servi
 | `api` is not healthy | Read `logs api`. Often a wrong `DB_APP_PASSWORD` or `JWT_SECRET` |
 | Login works, but you are sent back to `/login` | The site was opened on `http://`, or `COOKIE_SECURE` is wrong. Use `https://` |
 | The browser warns about the certificate | Caddy has no Let's Encrypt certificate yet. Read `logs caddy`. Often 80 or 443 is closed in UFW or in the Hetzner firewall |
+| `429 Too many attempts` on login | More than `AUTH_RATE_LIMIT` attempts in a minute from one IP. Wait a minute |
 | Changed a DB password in `.env`, now nothing connects | Passwords are only set on the first start. Change them in Postgres with `ALTER ROLE` too |
 
 ## Known limitations
@@ -276,3 +290,5 @@ sudo docker compose -f docker-compose.prod.yml restart api   # restart one servi
 - **No domain.** The site is reached by IP address. If the server gets a new IP, change it in
   the `Caddyfile` (two places) and in the mobile app's `EXPO_PUBLIC_API_URL`.
 - One server, no automatic backup. Take a backup before every update.
+- **Rate limit per IP address.** A client with many addresses (an IPv6 network has billions) gets
+  a new counter for each one. It stops a simple password-guessing script, not a determined attacker.

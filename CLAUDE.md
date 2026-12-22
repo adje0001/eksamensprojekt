@@ -26,6 +26,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Do not put business logic or DB access in Next.js Route Handlers or Server Actions. Mobile could not use it, and rules would have to be enforced twice.
 - Realtime messages: a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io) in `api/src/realtime/`. Built in the API. The clients do not subscribe yet.
 - Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile keeps it in `expo-secure-store`.
+- Rate limiting: login and signup only, per client IP (`api/src/auth/rate-limit.guard.ts`, `AUTH_RATE_LIMIT`, default 10 a minute). Web forwards the browser's IP in `X-Forwarded-For`.
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
 - Scope (MoSCoW): Must = API (auth, conversations, messages, realtime) + full web client. Should = mobile client with login, conversation list, read and send messages. Could = push notifications, images, typing indicator.
 
