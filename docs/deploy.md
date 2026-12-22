@@ -4,8 +4,10 @@ The whole system (web app, API and database) runs on one Hetzner VPS with Docker
 using `docker-compose.prod.yml`. The dev setup (`docker-compose.yml`) is unchanged.
 
 ```
-Browser ──HTTP :80──> web (Next.js) ──http://api:3000──> api (NestJS) ──> db (PostgreSQL 17)
-                      the only published port      Docker network only        Docker network only
+Browser ─┐                       ┌─ /api/*  ──> api (NestJS) ──> db (PostgreSQL 17)
+         ├─HTTPS :443─> caddy ───┤               ^
+Phone  ──┘  (:80 redirects)      └─ the rest ──> web (Next.js) ─┘ http://api:3000
+            the only published ports         Docker network only
 ```
 
 | Service | What it does | Published port |
@@ -13,11 +15,27 @@ Browser ──HTTP :80──> web (Next.js) ──http://api:3000──> api (Ne
 | `db` | PostgreSQL 17, data in the named volume `pgdata`. Runs only `db/init/01-roles.sh` on first start | none |
 | `migrate` | Runs the TypeORM migrations as `chat_admin`, then exits. Runs on every deploy | none |
 | `api` | The NestJS API. Connects as `chat_app` (data only, no schema changes) | none |
-| `web` | The Next.js web app. Its server calls the API; the browser never does | `80` |
+| `web` | The Next.js web app. Its server calls the API over the Docker network | none |
+| `caddy` | Reverse proxy with HTTPS (`Caddyfile`). `/api/*` goes to `api` with `/api` removed, the rest to `web`. Redirects HTTP to HTTPS | `80`, `443` |
 
-Why only `web` publishes a port: ports published by Docker go around UFW. A published
-`5432` would be open to the internet even with UFW enabled. Without `ports`, `db` and `api` can
-only be reached by the other containers.
+Why only `caddy` publishes ports: ports published by Docker go around UFW. A published
+`5432` would be open to the internet even with UFW enabled. Without `ports`, `db`, `api` and
+`web` can only be reached by the other containers.
+
+## HTTPS without a domain
+
+There is no domain, so Caddy serves `https://65.109.229.17`. Let's Encrypt issues certificates
+for IP addresses, but only with the `shortlived` profile: the certificate is valid about 6 days.
+Caddy renews it on its own. Ports 80 and 443 must be open for Let's Encrypt to check the server.
+
+- The certificate lives in the `caddy_data` volume. Never delete it: Let's Encrypt limits how
+  many certificates it issues per week.
+- `default_sni 65.109.229.17`: clients that connect by IP send no server name (SNI), so Caddy
+  must know which certificate to use.
+- The API trusts one proxy hop (`trust proxy` in `api/src/setup.ts`), so `req.ip` is the
+  client's address and not Caddy's. Needed for rate limiting by IP.
+- The mobile app talks to `https://65.109.229.17/api` (see `mobile/README.md`). Socket.io clients
+  connect to `https://65.109.229.17` with the option `path: "/api/socket.io/"`.
 
 What is different from dev:
 
@@ -30,7 +48,7 @@ What is different from dev:
 
 The server was set up after "E26 DE Ubuntu_Hetzner_VPS_Student_Handout", parts 1-2:
 SSH key login, no root login, UFW enabled, unattended-upgrades. There is no domain, so the
-app runs over HTTP on the server's IP address.
+app runs over HTTPS on the server's IP address (see HTTPS without a domain).
 
 The server runs Ubuntu 26.04 LTS. The handout is written for 24.04, but Docker's apt
 repository supports 26.04 and the commands below work unchanged.
@@ -64,15 +82,16 @@ sudo docker run --rm hello-world
 sudo docker compose version
 ```
 
-## 2. Open port 80 in UFW
+## 2. Open ports 80 and 443 in UFW
 
 ```bash
 sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
 sudo ufw status
 ```
 
-Only 80. Not 443, because there is no HTTPS yet. Do not open 3000 or 5432: nothing should
-reach them from outside.
+443 is HTTPS. 80 is needed too: Let's Encrypt checks the server on it, and Caddy redirects
+it to HTTPS. Do not open 3000 or 5432: nothing should reach them from outside.
 
 ## 3. First deploy
 
@@ -92,7 +111,8 @@ Filling in `.env`:
 
 - `POSTGRES_PASSWORD`, `DB_ADMIN_PASSWORD`, `DB_APP_PASSWORD`, `JWT_SECRET`: a new long random
   value for each, made with `openssl rand -hex 32`. Never reuse the dev values.
-- `API_URL=http://api:3000` and `COOKIE_SECURE=false`: keep as in the example (see Known limitations).
+- `API_URL=http://api:3000` and `COOKIE_SECURE=true`: keep as in the example. The site runs on
+  HTTPS, so the login cookie is `Secure`: the browser only sends it over HTTPS.
 
 Alternative to `nano`, used on our server: create `.env` with random values in one go, so
 nobody ever sees the secrets on screen. Run it instead of the `cp` and `nano` lines:
@@ -105,7 +125,7 @@ DB_ADMIN_PASSWORD=$(openssl rand -hex 32)
 DB_APP_PASSWORD=$(openssl rand -hex 32)
 JWT_SECRET=$(openssl rand -hex 32)
 API_URL=http://api:3000
-COOKIE_SECURE=false
+COOKIE_SECURE=true
 EOF
 chmod 600 .env
 ```
@@ -118,7 +138,9 @@ Compose stops with `required variable ... is missing a value` if a value is empt
 The database passwords are set only on the first start, when the volume is empty. Changing
 them in `.env` later does not change them in Postgres.
 
-The first build takes a few minutes. Then open `http://<server-ip>/` in a browser and sign up.
+The first build takes a few minutes. Caddy gets the certificate within a minute
+(`sudo docker compose -f docker-compose.prod.yml logs caddy` shows "certificate obtained
+successfully"). Then open `https://65.109.229.17/` in a browser and sign up.
 
 ## 4. Check the deploy
 
@@ -138,16 +160,18 @@ ports without replying, so the script gives up after 3 seconds per port (`nc -G 
 
 | Where | Check |
 | --- | --- |
-| Outside | The web app answers on `http://<server>/login` |
-| Outside | Ports 5432 (Postgres) and 3000 (API) do not answer |
-| Server | `db`, `api` and `web` are running |
+| Outside | The web app answers on `https://<server>/login` with a valid certificate |
+| Outside | The API answers on `https://<server>/api/health` |
+| Outside | `http://` redirects to `https://` |
+| Outside | Ports 5432 (Postgres) and 3000 (API and web) do not answer |
+| Server | `db`, `api`, `web` and `caddy` are running |
 | Server | `web` reaches the API over the Docker network |
 | Server | `chat_app` can read data, but `DROP TABLE messages` is refused ("must be owner"), like in CI |
 | Server | The dev-only role `claude_ro` does not exist |
-| Server | `db` and `api` publish no ports |
+| Server | `db`, `api` and `web` publish no ports, `caddy` publishes only 80 and 443 |
 
-Output from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1, 4 December 2026).
-The server address is replaced by `<server-ip>`:
+Output from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1, 4 December 2026),
+before Caddy and HTTPS were added. The server address is replaced by `<server-ip>`:
 
 ```
 $ sudo scripts/verify-prod.sh --on-server
@@ -182,6 +206,28 @@ sudo docker compose -f docker-compose.prod.yml up -d --build
 
 `migrate` runs again and applies new migrations ("No migrations are pending" if there are
 none). The data in the `pgdata` volume stays.
+
+## Move an existing HTTP deploy to HTTPS (one time)
+
+For a server that was deployed before Caddy was added. Run on the server, in order:
+
+```bash
+cd ~/eksamensprojekt
+git pull                                     # brings the Caddyfile and the new compose file
+
+sudo ufw allow 443/tcp                       # 80 is already open
+sudo ufw status                              # 22, 80 and 443 allowed, nothing else
+
+sed -i 's/^COOKIE_SECURE=.*/COOKIE_SECURE=true/' .env   # changes only this line, prints nothing
+
+sudo docker compose -f docker-compose.prod.yml up -d --build   # web loses port 80, caddy takes 80 and 443
+sudo docker compose -f docker-compose.prod.yml logs caddy | grep -i certificate
+```
+
+If the Hetzner Cloud Console has a firewall for the server, allow TCP 443 there too.
+
+Then, from your own computer: `scripts/verify-prod.sh 65.109.229.17`, and on the server:
+`sudo scripts/verify-prod.sh --on-server`. Old login cookies were not `Secure`, so log in again.
 
 ## Backup and restore
 
@@ -221,17 +267,12 @@ sudo docker compose -f docker-compose.prod.yml restart api   # restart one servi
 | `required variable ... is missing a value` | A value in `.env` is empty, or `.env` is not in the repo folder |
 | `migrate` exited with an error | Read `logs migrate`. Often a wrong `DB_ADMIN_PASSWORD` |
 | `api` is not healthy | Read `logs api`. Often a wrong `DB_APP_PASSWORD` or `JWT_SECRET` |
-| Login works, but you are sent back to `/login` | `COOKIE_SECURE` is not `false` while the site runs on HTTP |
+| Login works, but you are sent back to `/login` | The site was opened on `http://`, or `COOKIE_SECURE` is wrong. Use `https://` |
+| The browser warns about the certificate | Caddy has no Let's Encrypt certificate yet. Read `logs caddy`. Often 80 or 443 is closed in UFW or in the Hetzner firewall |
 | Changed a DB password in `.env`, now nothing connects | Passwords are only set on the first start. Change them in Postgres with `ALTER ROLE` too |
 
 ## Known limitations
 
-- **HTTP only.** There is no domain, so no HTTPS certificate. Passwords and the login cookie
-  travel unencrypted between the browser and the server. That is acceptable for an exam demo,
-  but not for real users.
-- For the same reason the cookie cannot be `Secure` (browsers drop secure cookies on plain
-  HTTP, so login would fail). `COOKIE_SECURE=false` allows that. It is still `httpOnly` and `sameSite=lax`.
-- **Next step:** a domain pointing to the server and Caddy in front of `web`. Caddy gets a
-  Let's Encrypt certificate on its own. Then open 443 in UFW, publish 80/443 from Caddy
-  instead of `web`, and set `COOKIE_SECURE=true`.
+- **No domain.** The site is reached by IP address. If the server gets a new IP, change it in
+  the `Caddyfile` (two places) and in the mobile app's `EXPO_PUBLIC_API_URL`.
 - One server, no automatic backup. Take a backup before every update.

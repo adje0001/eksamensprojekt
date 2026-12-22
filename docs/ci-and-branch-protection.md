@@ -9,7 +9,7 @@
 4. **Mobile:** lint, typecheck, `expo-doctor`, Jest tests (screens with a faked API, no simulator).
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
 6. **Docker:** builds the API image and checks it runs as non-root.
-7. **Production:** checks that `docker-compose.prod.yml` is valid with the keys in `.env.production.example` and that only `web` publishes a port, then builds the web image and checks it runs as non-root.
+7. **Production:** checks that `docker-compose.prod.yml` is valid with the keys in `.env.production.example`, that only `caddy` publishes ports (80 and 443) and that the `Caddyfile` is valid, then builds the web image and checks it runs as non-root.
 
 ## Branch protection on `main`
 GitHub enforces our GitHub Flow with a ruleset called **Protect main** (Settings → Rules). It applies to everyone, including repo admins. There is no bypass.

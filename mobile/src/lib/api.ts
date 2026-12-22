@@ -1,10 +1,12 @@
 import Constants from "expo-constants";
 
 // The NestJS API. All data and all business rules live there (see Architecture in CLAUDE.md).
-// On a phone, "localhost" is the phone itself. In development the API runs on the same computer
-// as the Expo dev server, so use that computer's address (hostUri is "<ip>:<port>").
+// EXPO_PUBLIC_API_URL points the app at another API, e.g. production behind Caddy:
+//   EXPO_PUBLIC_API_URL=https://65.109.229.17/api npm start
+// Without it (local development): on a phone, "localhost" is the phone itself. The API runs on the
+// same computer as the Expo dev server, so use that computer's address (hostUri is "<ip>:<port>").
 const host = Constants.expoConfig?.hostUri?.split(":")[0] ?? "localhost";
-export const API_URL = `http://${host}:3000`;
+export const API_URL = process.env.EXPO_PUBLIC_API_URL || `http://${host}:3000`;
 
 type ApiOptions = { method?: string; body?: unknown; token?: string | null };
 

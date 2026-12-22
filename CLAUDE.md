@@ -11,7 +11,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Same features as the web app: account, profile, conversations and messages. No realtime yet (pull to refresh)
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
 - Database: PostgreSQL 17 + TypeORM
-- Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod)
+- Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod). In prod, Caddy (`Caddyfile`) is the only public service: HTTPS on the server's IP, `/api/*` to the API, the rest to the web app
 - Version control: GitHub + GitHub Flow
 - CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
 - Tests: Jest + Supertest (API), Playwright (web E2E), Jest + jest-expo + React Native Testing Library (mobile, faked API, no E2E)

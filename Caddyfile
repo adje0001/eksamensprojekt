@@ -1,0 +1,33 @@
+# Caddy: the only service that is reachable from outside (ports 80 and 443).
+# Used by docker-compose.prod.yml. Runbook: docs/deploy.md
+#
+# There is no domain, so the site is the server's IP address. Let's Encrypt issues
+# certificates for IP addresses only with the "shortlived" profile (valid about 6 days).
+# Caddy renews them on its own. The /data volume keeps them across restarts.
+
+{
+	# Clients that connect by IP send no server name (SNI). Use this certificate for them.
+	default_sni 65.109.229.17
+}
+
+# https:// in the address: Caddy also redirects http:// to https:// on port 80
+https://65.109.229.17 {
+	# Without an explicit issuer, Caddy uses its own self-signed CA for IP addresses
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	# The API, including socket.io (/api/socket.io/). handle_path strips /api,
+	# so the API sees /health, /auth/login and /socket.io/ as before.
+	# reverse_proxy passes WebSocket upgrades through and sets X-Forwarded-For.
+	handle_path /api/* {
+		reverse_proxy api:3000
+	}
+
+	# Everything else is the web app
+	handle {
+		reverse_proxy web:3000
+	}
+}
