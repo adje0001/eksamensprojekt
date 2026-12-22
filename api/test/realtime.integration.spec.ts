@@ -40,10 +40,10 @@ describe('Realtime events (integration)', () => {
 
   // Like the web app in a browser: no auth.token, the JWT comes in the Cookie header
   // (the browser sends the httpOnly "token" cookie with the handshake)
-  const connectWithCookie = (cookie: string) =>
+  const connectWithCookie = (cookie: string, origin = 'http://localhost:3001') =>
     new Promise<Socket>((resolve) => {
       const socket = io(url, {
-        extraHeaders: { Cookie: cookie },
+        extraHeaders: { Cookie: cookie, Origin: origin },
         transports: ['websocket'],
         reconnection: false,
       });
@@ -126,6 +126,16 @@ describe('Realtime events (integration)', () => {
 
     expect(badToken.connected).toBe(false);
     expect(otherCookie.connected).toBe(false);
+  });
+
+  it('refuses a valid cookie from a page that is not the web app (another port on the same site)', async () => {
+    const bo = await createUser('Bo');
+
+    const otherPage = await connectWithCookie(`token=${bo.token}`, 'http://localhost:8080');
+    const noOrigin = await connectWithCookie(`token=${bo.token}`, '');
+
+    expect(otherPage.connected).toBe(false);
+    expect(noOrigin.connected).toBe(false);
   });
 
   it('sends conversation and message events to participants only', async () => {

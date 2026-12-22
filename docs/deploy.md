@@ -38,7 +38,8 @@ Caddy renews it on its own. Ports 80 and 443 must be open for Let's Encrypt to c
   connect to `https://65.109.229.17` with the option `path: "/api/socket.io/"`.
 - Realtime in the browser: `PUBLIC_API_URL: /api` (set in `docker-compose.prod.yml`) tells the web
   app where the socket is. Web and API share the origin, so the browser sends the login cookie with
-  the socket handshake, and the API reads the token from it.
+  the socket handshake, and the API reads the token from it. The API accepts the cookie only from
+  pages on `WEB_ORIGIN` (`https://65.109.229.17`, also in `docker-compose.prod.yml`).
 
 ## Rate limiting on login and signup
 
@@ -291,7 +292,8 @@ sudo docker compose -f docker-compose.prod.yml restart api   # restart one servi
 ## Known limitations
 
 - **No domain.** The site is reached by IP address. If the server gets a new IP, change it in
-  the `Caddyfile` (two places) and in the mobile app's `EXPO_PUBLIC_API_URL`.
+  the `Caddyfile` (two places), in `WEB_ORIGIN` in `docker-compose.prod.yml` and in the mobile
+  app's `EXPO_PUBLIC_API_URL`.
 - One server, no automatic backup. Take a backup before every update.
 - **Rate limit per IP address.** A client with many addresses (an IPv6 network has billions) gets
   a new counter for each one. It stops a simple password-guessing script, not a determined attacker.

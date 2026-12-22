@@ -11,6 +11,8 @@ import { ConversationParticipant } from '../conversations/entities/conversation-
 // The client sends its JWT when it connects. Mobile: io(url, { auth: { token } }).
 // Web: the JWT is in an httpOnly cookie that browser JavaScript cannot read, so the browser sends
 // it in the Cookie header of the handshake instead (same origin behind Caddy, same site in dev).
+// A browser sends that cookie for any page on the same site (sameSite only ignores the port and
+// subdomains), so the cookie is only accepted from the web app's own origin (WEB_ORIGIN).
 // Each user joins the room "user:<id>", so an event reaches all of that user's devices.
 // Clients only listen. Every change still goes through the HTTP routes and their rules.
 //
@@ -19,6 +21,12 @@ import { ConversationParticipant } from '../conversations/entities/conversation-
 // - conversation.deleted: { id }
 // - message.created, message.updated: the message
 // - message.deleted: { id, conversationId }
+// Where the web app runs, as the browser sends it in the Origin header. Production sets it in
+// docker-compose.prod.yml; the default is the web app in local development.
+function webOrigin(): string {
+  return process.env.WEB_ORIGIN ?? 'http://localhost:3001';
+}
+
 // The "token" cookie that the web app sets (web/lib/token-cookie.ts). It is sameSite "lax", so a
 // browser does not send it when another site opens a socket to the API.
 function tokenFromCookie(header: string | undefined): string | undefined {
@@ -47,8 +55,11 @@ export class RealtimeGateway implements OnGatewayInit {
   afterInit(server: Server): void {
     server.use(async (socket, next) => {
       try {
-        const token =
-          socket.handshake.auth.token ?? tokenFromCookie(socket.handshake.headers.cookie);
+        let token: string | undefined = socket.handshake.auth.token;
+        if (!token && socket.handshake.headers.origin === webOrigin()) {
+          token = tokenFromCookie(socket.handshake.headers.cookie);
+        }
+        if (!token) throw new Error('No token');
         const payload = await this.jwt.verifyAsync<JwtPayload & { exp: number }>(token);
         await socket.join(`user:${payload.sub}`);
 

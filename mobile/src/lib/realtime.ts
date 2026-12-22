@@ -16,7 +16,9 @@ export const REALTIME_EVENTS = [
 // socket.io's path goes after the API's own path: https://<server>/api -> /api/socket.io/.
 // The URL itself must not contain the path: socket.io would read it as a namespace.
 export function connectRealtime(token: string): Socket {
-  const [, origin, path] = API_URL.match(/^(https?:\/\/[^/]+)(.*)$/) ?? [];
+  const match = API_URL.match(/^(https?:\/\/[^/]+)(.*)$/);
+  if (!match) throw new Error(`API URL must start with http:// or https://, got "${API_URL}"`);
+  const [, origin, path] = match;
   return io(origin, {
     path: `${path.replace(/\/$/, "")}/socket.io/`,
     auth: { token },

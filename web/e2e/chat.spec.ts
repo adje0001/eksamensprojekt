@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type WebSocket } from "@playwright/test";
 import {
   createConversationViaApi,
   createUserViaApi,
@@ -128,22 +128,30 @@ test("14. conversation pages need login (denied access)", async ({ page }) => {
   }
 });
 
-// Collects the socket.io packets the page receives, one list per socket (each page opens its own),
-// from the first packet on. "40" is the connect packet, "42[...]" an event.
-function socketFrames(page: Page) {
-  const sockets: string[][] = [];
+// Collects the page's socket.io connections (each page opens its own) and the packets each one
+// receives, from the first packet on. "40" is the connect packet, "42[...]" an event.
+type LiveSocket = { ws: WebSocket; frames: string[] };
+function liveSockets(page: Page) {
+  const sockets: LiveSocket[] = [];
   page.on("websocket", (ws) => {
     if (!ws.url().includes("/socket.io/")) return;
-    const frames: string[] = [];
-    sockets.push(frames);
-    ws.on("framereceived", (frame) => frames.push(String(frame.payload)));
+    const socket = { ws, frames: [] as string[] };
+    sockets.push(socket);
+    ws.on("framereceived", (frame) => socket.frames.push(String(frame.payload)));
   });
   return sockets;
 }
 
-// Waits until the page's newest socket has connected, so no event is sent before it listens
-async function connected(sockets: string[][]) {
-  await expect.poll(() => sockets.at(-1)?.some((frame) => frame.startsWith("40")) ?? false).toBe(true);
+// Waits until a socket opened after the first `before` ones has connected, so no event is sent
+// before the page listens. Without `before`, an older page's socket could count.
+async function connected(sockets: LiveSocket[], before = 0) {
+  await expect
+    .poll(() =>
+      sockets
+        .slice(before)
+        .some((socket) => !socket.ws.isClosed() && socket.frames.some((frame) => frame.startsWith("40"))),
+    )
+    .toBe(true);
 }
 
 test("15. the other participant sees new, edited and deleted messages without reloading (realtime)", async ({
@@ -158,11 +166,14 @@ test("15. the other participant sees new, edited and deleted messages without re
   // Bo has the same conversation open in his own browser
   const boContext = await browser.newContext();
   const boPage = await boContext.newPage();
-  const boSockets = socketFrames(boPage);
+  const boSockets = liveSockets(boPage);
   await logInViaForm(boPage, bo);
-  await boPage.goto(`/conversations/${id}`);
-  await expect(boPage.getByRole("heading", { name: "Anna Jensen" })).toBeVisible();
+  // The start page opens a socket too. Wait for it first, so it cannot be mistaken for the
+  // conversation page's socket below.
   await connected(boSockets);
+  const before = boSockets.length;
+  await boPage.goto(`/conversations/${id}`);
+  await connected(boSockets, before);
 
   await send(page, "Hej Bo, realtime");
   await expect(boPage.getByText("Hej Bo, realtime")).toBeVisible({ timeout: 2000 });
@@ -170,10 +181,13 @@ test("15. the other participant sees new, edited and deleted messages without re
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Edit message").fill("Rettet besked");
   await page.getByRole("button", { name: "Save" }).click();
+  // The 2 seconds count from when the edit is done, as Anna sees it
+  await expect(page.getByText("Rettet besked")).toBeVisible();
   await expect(boPage.getByText("Rettet besked")).toBeVisible({ timeout: 2000 });
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Rettet besked")).not.toBeVisible();
   await expect(boPage.getByText("Rettet besked")).not.toBeVisible({ timeout: 2000 });
 
   await boContext.close();
@@ -191,7 +205,7 @@ test("16. a user outside the conversation receives nothing (realtime, denied acc
   // Carl is logged in on the start page, which lists his conversations live
   const carlContext = await browser.newContext();
   const carlPage = await carlContext.newPage();
-  const carlSockets = socketFrames(carlPage);
+  const carlSockets = liveSockets(carlPage);
   await logInViaForm(carlPage, carl);
   await connected(carlSockets);
 
@@ -199,6 +213,17 @@ test("16. a user outside the conversation receives nothing (realtime, denied acc
   await page.waitForTimeout(1000);
 
   // socket.io events arrive as "42[...]". Pings ("2") are fine
-  expect(carlSockets.flat().filter((frame) => frame.startsWith("42"))).toEqual([]);
+  expect(carlSockets.flatMap((socket) => socket.frames).filter((frame) => frame.startsWith("42"))).toEqual([]);
   await carlContext.close();
+});
+
+test("17. logging out closes the realtime connection, so the browser receives nothing", async ({ page }) => {
+  const sockets = liveSockets(page);
+  await logInViaForm(page, anna);
+  await connected(sockets);
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  await expect.poll(() => sockets.every((socket) => socket.ws.isClosed())).toBe(true);
 });

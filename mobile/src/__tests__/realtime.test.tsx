@@ -66,6 +66,16 @@ describe("realtime", () => {
     expect(screen.queryByText("Hi again")).toBeNull();
   });
 
+  it("loads the list again when socket.io reconnects, because events in between are lost", async () => {
+    await loggedInAsAda([]);
+    await screen.findByText("No conversations yet.");
+
+    apiReplies("GET /conversations", 200, [direct]);
+    await serverSends("connect", undefined);
+
+    expect(await screen.findByText("Alan Turing")).toBeOnTheScreen();
+  });
+
   it("disconnects on logout, so the device receives nothing, and reconnects with the new token after login", async () => {
     await loggedInAsAda();
     await screen.findByText("Logged in as Ada Lovelace");

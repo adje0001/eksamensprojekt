@@ -68,9 +68,12 @@ export function useRealtime(onChange: () => void) {
   const { socket } = useSession();
   useEffect(() => {
     if (!socket) return;
-    for (const event of REALTIME_EVENTS) socket.on(event, onChange);
+    // "connect" again means socket.io reconnected (network, app back from the background).
+    // Events sent in between are lost, so load again then too.
+    const events = [...REALTIME_EVENTS, "connect"];
+    for (const event of events) socket.on(event, onChange);
     return () => {
-      for (const event of REALTIME_EVENTS) socket.off(event, onChange);
+      for (const event of events) socket.off(event, onChange);
     };
   }, [socket, onChange]);
 }

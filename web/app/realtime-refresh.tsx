@@ -31,6 +31,8 @@ export function RealtimeRefresh({ apiUrl }: { apiUrl: string | null }) {
       transports: ["websocket"],
     });
     for (const event of EVENTS) socket.on(event, () => router.refresh());
+    // Events sent while the connection was down (network, laptop asleep) are lost, so load again
+    socket.io.on("reconnect", () => router.refresh());
 
     // Leaving the page or logging out closes the connection
     return () => {
