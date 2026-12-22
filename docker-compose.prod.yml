@@ -2,8 +2,8 @@
 # Start: sudo docker compose -f docker-compose.prod.yml up -d --build
 # Values come from .env on the server (copy .env.production.example). Compose stops if one is missing.
 #
-# Only web publishes a port. db and api are reachable only on the internal Docker network.
-# This matters because ports published by Docker go around the UFW firewall.
+# Only caddy publishes ports (80 and 443). db, api and web are reachable only on the internal
+# Docker network. This matters because ports published by Docker go around the UFW firewall.
 
 # Own project name, so a local test never touches the dev containers or the dev volume
 name: chatapp-prod
@@ -45,7 +45,7 @@ services:
       db:
         condition: service_healthy
 
-  # The API. Connects as chat_app (data only, no schema changes). No ports: only web calls it.
+  # The API. Connects as chat_app (data only, no schema changes). No ports: web and caddy call it.
   api:
     build: ./api
     restart: unless-stopped
@@ -65,19 +65,38 @@ services:
       timeout: 3s
       retries: 10
 
-  # The web app (Next.js). The only service with a published port.
+  # The web app (Next.js). No ports: Caddy forwards to it.
   web:
     build: ./web
     restart: unless-stopped
     environment:
-      # The Next.js server calls the API over the Docker network. The browser never does.
+      # The Next.js server calls the API over the Docker network, not through Caddy
       API_URL: ${API_URL:?set API_URL in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:?set COOKIE_SECURE in .env}
-    ports:
-      - "80:3000"
     depends_on:
       api:
         condition: service_healthy
 
+  # Reverse proxy with HTTPS. The only service with published ports.
+  # /api/* goes to api, everything else to web. Config: Caddyfile
+  caddy:
+    # 2.10.0 added ACME profiles (needed for Let's Encrypt IP certificates). Pinned for repeatable deploys.
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and keys. Let's Encrypt limits how many certificates it issues per week,
+      # so they must survive restarts and redeploys.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

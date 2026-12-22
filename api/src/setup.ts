@@ -7,6 +7,12 @@ export function configureApp(app: INestApplication): void {
   // Do not reveal that the server runs Express
   (app as NestExpressApplication).disable('x-powered-by');
 
+  // In production the API sits behind one reverse proxy (Caddy, see Caddyfile). Trust exactly
+  // that one hop, so req.ip is the client's address from X-Forwarded-For, not Caddy's.
+  // Safe because only Caddy and web can reach the API. Note: web's server calls the API directly,
+  // so for web requests req.ip is the web container, not the browser.
+  (app as NestExpressApplication).set('trust proxy', 1);
+
   // Validate every request body against its DTO. whitelist strips unknown fields and
   // forbidNonWhitelisted turns them into a 400, so a client cannot send e.g. "role": "admin".
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));

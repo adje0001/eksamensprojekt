@@ -30,12 +30,24 @@ port_closed() {
   ! nc -z "${timeout[@]}" "$1" "$2"
 }
 
+# Succeeds if http:// answers with a redirect to the same address on https://
+redirects_to_https() {
+  local location
+  location=$(curl -s -o /dev/null --max-time 10 -w '%{redirect_url}' "http://$1/login")
+  [ "$location" = "https://$1/login" ]
+}
+
 from_outside() {
   local host=$1
   echo "Checks from outside the server"
-  check "web app answers on http://<server>/login" curl -sf -o /dev/null --max-time 10 "http://$host/login"
+  # curl checks the certificate by default (no -k), so these fail on a self-signed one
+  check "web app answers on https://<server>/login with a valid certificate" \
+    curl -sf -o /dev/null --max-time 10 "https://$host/login"
+  check "API answers on https://<server>/api/health" \
+    curl -sf -o /dev/null --max-time 10 "https://$host/api/health"
+  check "http:// redirects to https://" redirects_to_https "$host"
   check "Postgres (5432) is not reachable from outside" port_closed "$host" 5432
-  check "API (3000) is not reachable from outside" port_closed "$host" 3000
+  check "API and web (3000) are not reachable from outside" port_closed "$host" 3000
 }
 
 on_server() {
@@ -63,11 +75,18 @@ on_server() {
       [ "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$id")" = "0" ]
   }
   all_running() {
-    [ "$("${compose[@]}" ps --status running --services | sort | tr '\n' ' ')" = "api db web " ]
+    [ "$("${compose[@]}" ps --status running --services | sort | tr '\n' ' ')" = "api caddy db web " ]
+  }
+  # Succeeds if the only ports published on the host are caddy's 80 and 443
+  only_caddy_ports() {
+    local id ports
+    id=$("${compose[@]}" ps -q caddy) && [ -n "$id" ] || return 1
+    ports=$(docker inspect --format '{{range $port, $_ := .HostConfig.PortBindings}}{{$port}} {{end}}' "$id")
+    [ "$ports" = "443/tcp 80/tcp " ]
   }
 
   echo "Checks on the server"
-  check "db, api and web are running" all_running
+  check "db, api, web and caddy are running" all_running
   check "web reaches the API over the Docker network" \
     "${compose[@]}" exec -T web wget -qO- http://api:3000/health
   check "chat_app can read data" sql chat_app "SELECT count(*) FROM users"
@@ -75,6 +94,8 @@ on_server() {
   check "dev-only role claude_ro does not exist" no_claude_ro
   check "db publishes no ports" no_published_ports db
   check "api publishes no ports" no_published_ports api
+  check "web publishes no ports" no_published_ports web
+  check "caddy publishes only 80 and 443" only_caddy_ports
 }
 
 case "${1:-}" in

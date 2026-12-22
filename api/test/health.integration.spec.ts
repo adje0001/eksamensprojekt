@@ -13,6 +13,12 @@ describe('GET /health (integration)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [HealthModule] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
+    // A test-only route that shows which client address the API sees
+    app
+      .getHttpAdapter()
+      .get('/test/ip', (req: { ip: string }, res: { json: (body: unknown) => void }) =>
+        res.json({ ip: req.ip }),
+      );
     await app.init();
   });
 
@@ -31,6 +37,24 @@ describe('GET /health (integration)', () => {
     const res = await request(app.getHttpServer()).get('/health');
 
     expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('uses the client address from the reverse proxy (trust proxy)', async () => {
+    // Caddy adds the client's address to X-Forwarded-For
+    const res = await request(app.getHttpServer())
+      .get('/test/ip')
+      .set('X-Forwarded-For', '203.0.113.7');
+
+    expect(res.body).toEqual({ ip: '203.0.113.7' });
+  });
+
+  it('trusts only one proxy, so a client cannot fake an earlier address', async () => {
+    // Only the last address (added by the one trusted proxy) counts, so an earlier one cannot fake the IP
+    const res = await request(app.getHttpServer())
+      .get('/test/ip')
+      .set('X-Forwarded-For', '198.51.100.1, 203.0.113.7');
+
+    expect(res.body).toEqual({ ip: '203.0.113.7' });
   });
 
   it('returns 404 with a JSON error for unknown routes', async () => {

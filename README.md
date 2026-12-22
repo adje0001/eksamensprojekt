@@ -11,7 +11,9 @@ Full-stack Applikationsudvikling med AI og Moderne Frontends, EK, winter 2026.
 
 ## Try it
 
-Web: http://65.109.229.17/
+Web: https://65.109.229.17/
+
+Mobile: start Expo with `EXPO_PUBLIC_API_URL=https://65.109.229.17/api npm start` in `mobile/` and scan the QR code with Expo Go (see `mobile/README.md`).
 
 | Email              | Password       | Role   |
 | ------------------ | -------------- | ------ |
