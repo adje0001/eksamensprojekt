@@ -2,8 +2,23 @@ import { Alert } from "react-native";
 import { fireEvent, screen } from "expo-router/testing-library";
 import { ada, alan, apiReplies, apiRequests, grace, loggedInAsAda } from "@/testing/app";
 
-const direct = { id: 5, title: null, isGroup: false, createdById: 1, createdAt: "2026-12-01T10:00:00Z" };
-const group = { id: 6, title: "Study group", isGroup: true, createdById: 2, createdAt: "2026-12-01T10:00:00Z" };
+const adaPublic = { id: ada.id, firstName: ada.firstName, lastName: ada.lastName };
+const direct = {
+  id: 5,
+  title: null,
+  isGroup: false,
+  createdById: 1,
+  createdAt: "2026-12-01T10:00:00Z",
+  participants: [adaPublic, alan],
+};
+const group = {
+  id: 6,
+  title: "Study group",
+  isGroup: true,
+  createdById: 2,
+  createdAt: "2026-12-01T10:00:00Z",
+  participants: [adaPublic, alan, grace],
+};
 const myGroup = { ...group, createdById: 1 };
 
 const message = (id: string, senderId: number | null, body: string) => ({
@@ -35,8 +50,15 @@ describe("conversation list", () => {
   it("lists the user's conversations", async () => {
     await loggedInAsAda([direct, group]);
 
-    expect(await screen.findByText("Direct message")).toBeOnTheScreen();
+    // A direct conversation shows the other person, a group its title
+    expect(await screen.findByText("Alan Turing")).toBeOnTheScreen();
     expect(screen.getByText("Study group")).toBeOnTheScreen();
+  });
+
+  it("shows Deleted user when the other person deleted their account", async () => {
+    await loggedInAsAda([{ ...direct, participants: [adaPublic] }]);
+
+    expect(await screen.findByText("Deleted user")).toBeOnTheScreen();
   });
 
   it("says so when there are none", async () => {

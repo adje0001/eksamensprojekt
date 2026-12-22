@@ -10,6 +10,7 @@ export type Conversation = {
   isGroup: boolean;
   createdById: number | null;
   createdAt: string;
+  participants: PublicUser[]; // everyone in the conversation, including the current user
 };
 
 export type Message = {
@@ -22,6 +23,11 @@ export type Message = {
 
 export const fullName = (user: PublicUser) => `${user.firstName} ${user.lastName}`;
 
-// Direct conversations have no title in the API, and the API does not list the participants,
-// so there is no name to show for them yet (same as the web app).
-export const conversationTitle = (conversation: Conversation) => conversation.title ?? "Direct message";
+// A group shows its title. A direct conversation has no title, so it shows the other person
+// (same as the web app). If they deleted their account, only the current user is left.
+export function conversationTitle(conversation: Conversation, currentUserId: number | undefined) {
+  if (conversation.title) return conversation.title;
+
+  const other = conversation.participants.find((participant) => participant.id !== currentUserId);
+  return other ? fullName(other) : "Deleted user";
+}

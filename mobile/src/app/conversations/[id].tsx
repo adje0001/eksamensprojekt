@@ -116,7 +116,7 @@ export default function ConversationScreen() {
 
   return (
     <Screen onRefresh={load}>
-      <Stack.Screen options={{ title: conversationTitle(conversation) }} />
+      <Stack.Screen options={{ title: conversationTitle(conversation, myId) }} />
 
       {conversation.isGroup && isCreator && (
         <View style={[styles.card, styles.field]}>
