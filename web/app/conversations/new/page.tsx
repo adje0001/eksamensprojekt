@@ -14,8 +14,8 @@ export default function NewConversationPage() {
       <Suspense fallback={<p>Loading…</p>}>
         <Form />
       </Suspense>
-      <Link href="/" className="text-sm underline">
-        Back
+      <Link href="/conversations" className="text-sm underline">
+        Back to conversations
       </Link>
     </main>
   );
