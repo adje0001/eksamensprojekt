@@ -19,19 +19,19 @@ Web: http://65.109.229.17/
 
 You can also sign up with your own account.
 
-How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page. Conversations and messages are not in the web app yet (see Status).
+How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page.
 
 Mobile: the same features as the web app, in Expo Go. Pull down on a screen to load new messages (no realtime yet).
 
 ## Status
 
-| Feature                          | API     | Web         | Mobile  |
-| -------------------------------- | ------- | ----------- | ------- |
-| Sign up, log in, log out         | Done    | Done        | Done    |
-| Edit profile, delete account     | Done    | Done        | Done    |
-| Conversations (direct and group) | Done    | In progress | Done    |
-| Messages (send, edit, delete)    | Done    | In progress | Done    |
-| Realtime messages                | Planned | Planned     | Planned |
+| Feature                          | API  | Web     | Mobile  |
+| -------------------------------- | ---- | ------- | ------- |
+| Sign up, log in, log out         | Done | Done    | Done    |
+| Edit profile, delete account     | Done | Done    | Done    |
+| Conversations (direct and group) | Done | Done    | Done    |
+| Messages (send, edit, delete)    | Done | Done    | Done    |
+| Realtime messages                | Done | Planned | Planned |
 
 ## Run it locally
 
@@ -54,7 +54,7 @@ Mobile: `cd mobile && npm install && npm start`, then scan the QR code with Expo
 flowchart LR
   browser["Browser"] --> web["web: Next.js"]
   web --> api["api: NestJS"]
-  phone["Phone: Expo (planned)"] -.-> api
+  phone["Phone: Expo"] --> api
   api --> db[("PostgreSQL")]
 ```
 
@@ -71,7 +71,7 @@ All business logic and database access live in the API. Web and mobile only call
 ## Folder structure
 
 ```
-api/      NestJS API: one folder per feature (auth, users, conversations, messages)
+api/      NestJS API: one folder per feature (auth, users, conversations, messages, realtime)
 web/      Next.js web app: one folder per page in app/
 mobile/   Expo app: one file per screen in src/app/
 db/       database roles
@@ -94,6 +94,10 @@ All routes except `/health` and `/auth/*` need a login token.
 | POST, GET          | `/conversations/:id/messages`            | Send, read the 50 newest            |
 | PATCH, DELETE      | `/conversations/:id/messages/:messageId` | Edit, delete own message            |
 
+Conversations include their `participants` (id and name, never email).
+
+Realtime: a socket.io connection on the same port. Connect with the login token (`io(url, { auth: { token } })`) to receive `conversation.created/updated/deleted` and `message.created/updated/deleted` for your own conversations. The web and mobile apps do not listen yet: the web app has a Refresh button, and in the mobile app you pull down.
+
 ## Users and roles
 
 | Who         | May                                                                     |
@@ -110,6 +114,7 @@ New users get the role `user`. The role is saved, but no route uses it yet.
 ```bash
 cd api && npm test          # unit and integration tests (database must run)
 cd web && npm run test:e2e  # Playwright in a real browser (API must run)
+cd mobile && npm test       # Jest tests of the mobile screens
 ```
 
 ## AI setup
