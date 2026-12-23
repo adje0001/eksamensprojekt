@@ -127,3 +127,46 @@ test("14. conversation pages need login (denied access)", async ({ page }) => {
     await expect(page).toHaveURL("/login");
   }
 });
+
+test("18. any participant can add people to a group, and the new person sees it", async ({ page, browser, request }) => {
+  const dina = newUser("Dina");
+  await createUserViaApi(request, dina);
+  try {
+    await logInViaForm(page, anna);
+    await page.goto("/conversations/new");
+    await addPerson(page, bo);
+    await addPerson(page, carl);
+    await page.getByLabel("Group title").fill("Book club");
+    await page.getByRole("button", { name: "Create group" }).click();
+    await expect(page.getByRole("heading", { name: "Book club" })).toBeVisible();
+
+    // Bo is a participant, not the creator, and can still add Dina
+    const boContext = await browser.newContext();
+    const boPage = await boContext.newPage();
+    await logInViaForm(boPage, bo);
+    await boPage.getByRole("link", { name: /Book club/ }).click();
+    await addPerson(boPage, dina);
+    await boPage.getByRole("button", { name: "Add to group" }).click();
+    await expect(boPage.getByText("1 person added")).toBeVisible();
+    await expect(boPage.getByText(/People: .*Dina Jensen/)).toBeVisible();
+    await boContext.close();
+
+    // Dina has the group in her list
+    const dinaContext = await browser.newContext();
+    const dinaPage = await dinaContext.newPage();
+    await logInViaForm(dinaPage, dina);
+    await expect(dinaPage.getByRole("link", { name: /Book club/ })).toBeVisible();
+    await dinaContext.close();
+  } finally {
+    await deleteUserViaApi(request, dina);
+  }
+});
+
+test("19. a direct conversation has no Add people form", async ({ page, request }) => {
+  const id = await createConversationViaApi(request, anna, bo);
+  await logInViaForm(page, anna);
+  await page.goto(`/conversations/${id}`);
+
+  await expect(page.getByRole("heading", { name: "Bo Jensen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add people" })).toHaveCount(0);
+});

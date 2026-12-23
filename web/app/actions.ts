@@ -146,6 +146,27 @@ export async function renameConversation(
   return { message: "Title saved", values: { title } };
 }
 
+// Invite people to a group. The API checks that the user is in it, that it is a group, and that
+// nobody is in it already; then it adds them all, or nobody.
+export async function addParticipants(
+  conversationId: number,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const token = await requireToken();
+  const userIds = formData.getAll("userIds").map(Number);
+  const res = await api(`/conversations/${conversationId}/participants`, {
+    method: "POST",
+    body: { userIds },
+    token,
+  });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data) };
+
+  refresh();
+  return { message: userIds.length === 1 ? "1 person added" : `${userIds.length} people added` };
+}
+
 export async function deleteConversation(conversationId: number): Promise<FormState> {
   const token = await requireToken();
   const res = await api(`/conversations/${conversationId}`, { method: "DELETE", token });

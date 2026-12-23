@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { renderRouter } from "expo-router/testing-library";
 import ConversationScreen from "@/app/conversations/[id]";
+import AddPeople from "@/app/conversations/add-people";
 import NewConversation from "@/app/conversations/new";
 import Home from "@/app/index";
 import RootLayout from "@/app/_layout";
@@ -62,6 +63,7 @@ export async function renderApp({ token }: { token?: string } = {}) {
     signup: Signup,
     profile: Profile,
     "conversations/new": NewConversation,
+    "conversations/add-people": AddPeople,
     "conversations/[id]": ConversationScreen,
   });
 }

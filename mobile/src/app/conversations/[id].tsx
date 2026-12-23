@@ -118,6 +118,16 @@ export default function ConversationScreen() {
     <Screen onRefresh={load}>
       <Stack.Screen options={{ title: conversationTitle(conversation, myId) }} />
 
+      {conversation.isGroup && (
+        <View style={styles.field}>
+          <Text>
+            People:{" "}
+            {conversation.participants.map((p) => (p.id === myId ? "You" : fullName(p))).join(", ")}
+          </Text>
+          <Button title="Add people" onPress={() => router.push(`/conversations/add-people?id=${conversation.id}`)} secondary />
+        </View>
+      )}
+
       {conversation.isGroup && isCreator && (
         <View style={[styles.card, styles.field]}>
           <Field label="Group title" value={title} onChangeText={setTitle} autoCapitalize="sentences" />
