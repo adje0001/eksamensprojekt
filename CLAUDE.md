@@ -13,7 +13,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod). In prod, Caddy (`Caddyfile`) is the only public service: HTTPS on the server's IP, `/api/*` to the API, the rest to the web app
 - Version control: GitHub + GitHub Flow
-- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. See `docs/ci-and-branch-protection.md`
+- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. The API and web jobs also run `npm audit` (high, production packages), the API job runs `prettier --check`. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. See `docs/ci-and-branch-protection.md`
 - Tests: Jest + Supertest (API), Playwright (web E2E), Jest + jest-expo + React Native Testing Library (mobile, faked API, no E2E)
 - Lint: ESLint
 - Project management: GitHub Projects (Kanban), user stories, MoSCoW
