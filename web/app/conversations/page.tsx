@@ -1,19 +1,24 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { getCurrentUser } from "@/lib/auth";
-import {
-    getConversations,
-    type Conversation,
-} from "@/lib/conversations";
+import { apiGet, getCurrentUser } from "@/lib/auth";
+import type { Conversation } from "@/lib/types";
+import { buttonClass, pageClass } from "../ui/field";
 import { conversationTitle } from "./title";
 
 export default function ConversationsPage() {
     return (
-        <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 p-6">
-            <header>
-                <h1 className="text-2xl font-semibold">Conversations</h1>
-                <p className="text-sm text-gray-600">
-                    Your direct and group conversations.
-                </p>
+        <main className={pageClass}>
+            <header className="flex items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold">Conversations</h1>
+                    <p className="text-sm text-zinc-500">
+                        Your direct and group conversations.
+                    </p>
+                </div>
+
+                <Link href="/conversations/new" className={buttonClass}>
+                    New conversation
+                </Link>
             </header>
 
             <Suspense fallback={<p>Loading conversations…</p>}>
@@ -24,16 +29,16 @@ export default function ConversationsPage() {
 }
 
 async function ConversationList() {
-    const [user, conversations] = await Promise.all([
+    const [currentUser, conversations] = await Promise.all([
         getCurrentUser(),
-        getConversations(),
+        apiGet<Conversation[]>("/conversations"),
     ]);
 
     if (conversations.length === 0) {
         return (
             <section className="rounded border border-dashed p-6 text-center">
                 <h2 className="font-medium">No conversations yet</h2>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-sm text-zinc-500">
                     Your conversations will appear here.
                 </p>
             </section>
@@ -41,46 +46,33 @@ async function ConversationList() {
     }
 
     return (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-zinc-300 rounded border border-zinc-300 dark:divide-zinc-700 dark:border-zinc-700">
             {conversations.map((conversation) => (
-                <ConversationItem
-                    key={conversation.id}
-                    conversation={conversation}
-                    currentUserId={user.id}
-                />
+                <li key={conversation.id}>
+                    <Link
+                        href={`/conversations/${conversation.id}`}
+                        className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                    >
+                        <div>
+                            <h2 className="font-medium">
+                                {conversationTitle(conversation, currentUser.id)}
+                            </h2>
+                            <p className="text-sm text-zinc-500">
+                                {conversation.isGroup
+                                    ? "Group conversation"
+                                    : "Direct conversation"}
+                            </p>
+                        </div>
+
+                        <time
+                            className="text-sm text-zinc-500"
+                            dateTime={conversation.createdAt}
+                        >
+                            {new Date(conversation.createdAt).toLocaleDateString()}
+                        </time>
+                    </Link>
+                </li>
             ))}
         </ul>
-    );
-}
-
-function ConversationItem({
-    conversation,
-    currentUserId,
-}: {
-    conversation: Conversation;
-    currentUserId: number;
-}) {
-    const name = conversationTitle(conversation, currentUserId);
-
-    return (
-        <li className="rounded border p-4">
-            <div className="flex items-center justify-between gap-4">
-                <div>
-                    <h2 className="font-medium">{name}</h2>
-                    <p className="text-sm text-gray-600">
-                        {conversation.isGroup
-                            ? "Group conversation"
-                            : "Direct conversation"}
-                    </p>
-                </div>
-
-                <time
-                    className="text-sm text-gray-500"
-                    dateTime={conversation.createdAt}
-                >
-                    {new Date(conversation.createdAt).toLocaleDateString()}
-                </time>
-            </div>
-        </li>
     );
 }
