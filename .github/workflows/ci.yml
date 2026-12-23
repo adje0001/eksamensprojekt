@@ -9,7 +9,7 @@ on:
     branches: [main]
 
 jobs:
-  # 1. Code quality: dependency audit, lint, Prettier, type check, unit tests, build.
+  # 1. Code quality: lint, Prettier, type check, unit tests, build, dependency audit.
   # The job name stays the same, because branch protection requires it by name.
   api:
     name: API lint, typecheck, test, build
@@ -25,14 +25,15 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
-      # Known vulnerabilities, high or critical, in what runs in production (not dev tools)
-      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
       # Integration tests need Postgres, so they run in the database job
       - run: npm run test:unit
       - run: npm run build
+      # Known vulnerabilities, high or critical, in what runs in production (not dev tools).
+      # Last, because a new advisory can fail it without a code change; the steps above still report.
+      - run: npm audit --omit=dev --audit-level=high
 
   # 2. Database: roles, migrations and least privilege, against a real Postgres
   database:
@@ -101,7 +102,7 @@ jobs:
           npm run migration:revert
           npm run migration:run
 
-  # 3. Web client (Next.js): dependency audit, lint, typecheck, build
+  # 3. Web client (Next.js): lint, typecheck, build, dependency audit
   web:
     name: Web lint, typecheck, build
     runs-on: ubuntu-latest
@@ -116,11 +117,11 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      # Known vulnerabilities, high or critical, in what runs in production (not dev tools)
-      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      # Known vulnerabilities, high or critical, in what runs in production (not dev tools)
+      - run: npm audit --omit=dev --audit-level=high
 
   # 4. Mobile client (Expo): lint, typecheck, Expo config check, Jest tests.
   # The job name stays the same, because branch protection requires it by name.

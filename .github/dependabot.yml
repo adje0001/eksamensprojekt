@@ -1,5 +1,5 @@
 # Dependabot: weekly pull requests that update our dependencies. Every PR runs the full CI.
-# Minor and patch updates come grouped in one PR per folder, majors one by one.
+# For npm, minor and patch updates come grouped in one PR per folder.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -20,7 +20,8 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  # Expo SDK packages must match the SDK (expo-doctor checks it), so only patches come here.
+  # Expo SDK packages must match the SDK (expo-doctor checks it), so only patches come here,
+  # and none for the packages the SDK pins to an exact version.
   # An SDK upgrade is done by hand with `npx expo install expo@<version> --fix`.
   - package-ecosystem: npm
     directory: /mobile
@@ -30,6 +31,12 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-reanimated
+      - dependency-name: react-native-worklets
+      - dependency-name: "@types/jest"
     groups:
       patch:
         update-types: [patch]
@@ -40,9 +47,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
 
-  # The node base image in api/Dockerfile and web/Dockerfile
+  # The node base image in api/Dockerfile and web/Dockerfile. We stay on Node 22 (.nvmrc and
+  # engine-strict), so no new majors.
   - package-ecosystem: docker
     directories: [/api, /web]
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

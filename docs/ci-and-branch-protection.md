@@ -3,22 +3,22 @@
 ## Checks on every pull request
 `.github/workflows/ci.yml` runs seven jobs on every pull request to `main` and on every push to `main`. All must pass before merge.
 
-1. **API:** dependency audit, lint, Prettier check, typecheck, unit tests, build. The integration tests need Postgres, so they run in the database job.
+1. **API:** lint, Prettier check, typecheck, unit tests, build, dependency audit. The integration tests need Postgres, so they run in the database job.
 2. **Database:** creates the roles with the same script as Docker, runs the migrations, runs the API integration tests, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
-3. **Web:** dependency audit, lint, typecheck, build.
+3. **Web:** lint, typecheck, build, dependency audit.
 4. **Mobile:** lint, typecheck, `expo-doctor`, Jest tests (screens with a faked API, no simulator).
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
 6. **Docker:** builds the API image and checks it runs as non-root.
 7. **Production:** checks that `docker-compose.prod.yml` is valid with the keys in `.env.production.example`, that only `caddy` publishes ports (80 and 443) and that the `Caddyfile` is valid, then builds the web image and checks it runs as non-root.
 
 ## Quality and security checks
-- **Prettier:** `npm run format:check` in the API job fails if a file in `api/src` or `api/test` is not formatted (fix it with `npm run format`). Web and mobile do not have Prettier set up yet; it comes with the formatting cleanup (Task 6).
+- **Prettier:** `npm run format:check` in the API job fails if a file in `api/src` or `api/test` is not formatted (fix it with `npm run format`). Web and mobile do not have Prettier set up yet; it comes with a later formatting cleanup, since both still have unformatted files.
 - **Dependency audit:** `npm audit --omit=dev --audit-level=high` in the API and web jobs fails if a package that runs in production has a known high or critical vulnerability.
   - `--omit=dev`: dev tools (Jest, ESLint, the Nest CLI) never reach the server; the Docker images install production packages only.
-  - `high`: high and critical can be fixed straight away or block the merge. Low and moderate are often not reachable in our code and would make CI red for reasons we cannot act on; Dependabot still brings their fixes.
+  - `high`: high and critical can be fixed straight away or block the merge. Low and moderate are often not reachable in our code and would make CI red for reasons we cannot act on; the weekly Dependabot updates usually bring their fixes anyway.
   - The audit reads GitHub's advisory database when CI runs, so a new advisory can make CI red without a code change. Then update the package (`npm audit fix`, or the Dependabot PR).
-  - Mobile is not audited: the app on the phone only holds the JavaScript bundle, and the packages npm reports there are Expo's build tools on our own computers. Expo pins their versions per SDK.
-- **Dependabot** (`.github/dependabot.yml`): every week, pull requests that update npm packages in `api`, `web` and `mobile`, the GitHub Actions in this workflow, and the `node` base image in the two Dockerfiles. Minor and patch updates come as one PR per folder; mobile only gets patches, because Expo packages must match the SDK. At most 5 open PRs per ecosystem and folder. They go through the same CI and review as our own PRs.
+  - Mobile is not audited: the app on the phone only holds the JavaScript bundle, and the packages npm reports there are Expo's build tools on our own computers. Expo pins their versions per SDK, so a fix there comes with an Expo update (`npx expo install --fix`), done by hand.
+- **Dependabot** (`.github/dependabot.yml`): every week, pull requests that update npm packages in `api`, `web` and `mobile`, the GitHub Actions in this workflow, and the `node` base image in the two Dockerfiles. For npm, minor and patch updates come as one PR per folder. Mobile only gets patches, and none for the packages the Expo SDK pins exactly (React, React Native and a few more), because they must match the SDK. The Docker images stay on Node 22. Each entry has at most 5 open update PRs. They go through the same CI and review as our own PRs.
 
 None of this added or renamed a job, so the required status checks in the ruleset are unchanged.
 
