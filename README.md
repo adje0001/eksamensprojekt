@@ -21,7 +21,7 @@ Mobile: start Expo with `EXPO_PUBLIC_API_URL=https://65.109.229.17/api npm start
 
 You can also sign up with your own account.
 
-How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page.
+How to use it: sign up, log in, start a conversation with one person or a group, add more people to a group later, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page.
 
 Mobile: the same features as the web app, in Expo Go. Pull down on a screen to load new messages (no realtime yet).
 
@@ -93,6 +93,7 @@ All routes except `/health` and `/auth/*` need a login token.
 | GET                | `/users?search=`, `/users/:id`           | Find users                          |
 | POST, GET          | `/conversations`                         | Start a conversation, list your own |
 | GET, PATCH, DELETE | `/conversations/:id`                     | One conversation                    |
+| POST               | `/conversations/:id/participants`        | Add people to a group (`userIds`)   |
 | POST, GET          | `/conversations/:id/messages`            | Send, read the 50 newest            |
 | PATCH, DELETE      | `/conversations/:id/messages/:messageId` | Edit, delete own message            |
 
@@ -106,7 +107,7 @@ Realtime: a socket.io connection on the same port. Connect with the login token 
 | ----------- | ----------------------------------------------------------------------- |
 | Visitor     | Sign up and log in                                                      |
 | User        | Find other users, start conversations, edit or delete own account       |
-| Participant | Read and send messages in the conversation, edit or delete own messages |
+| Participant | Read and send messages in the conversation, edit or delete own messages. Add people to a group |
 | Creator     | Also rename a group and delete the conversation                         |
 
 New users get the role `user`. The role is saved, but no route uses it yet.

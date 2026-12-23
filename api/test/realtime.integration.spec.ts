@@ -159,4 +159,35 @@ describe('Realtime events (integration)', () => {
       id: conversation.body.id,
     });
   });
+
+  it('sends the group to a user who is added, and the new names to the others', async () => {
+    const anna = await createUser('Anna');
+    const bo = await createUser('Bo');
+    const carl = await createUser('Carl');
+    const dina = await createUser('Dina');
+
+    const conversation = await http()
+      .post('/conversations')
+      .set('Authorization', `Bearer ${anna.token}`)
+      .send({ isGroup: true, title: 'Invite test', participantIds: [bo.id, carl.id] });
+    const outsider = await createUser('Outsider');
+    const dinaEvents = record(await connect(dina.token));
+    const boEvents = record(await connect(bo.token));
+    const outsiderEvents = record(await connect(outsider.token));
+
+    await http()
+      .post(`/conversations/${conversation.body.id}/participants`)
+      .set('Authorization', `Bearer ${anna.token}`)
+      .send({ userIds: [dina.id] })
+      .expect(201);
+
+    await waitFor(dinaEvents, 'conversation.created');
+    await waitFor(boEvents, 'conversation.updated');
+    expect(dinaEvents.find((e) => e.event === 'conversation.created')?.data).toMatchObject({
+      id: conversation.body.id,
+    });
+    // Dina gets the group once, as new; someone outside the group gets nothing
+    expect(dinaEvents.map((e) => e.event)).toEqual(['conversation.created']);
+    expect(outsiderEvents).toEqual([]);
+  });
 });

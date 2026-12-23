@@ -225,3 +225,45 @@ describe("conversation", () => {
     expect(await screen.findByText("No conversations yet.")).toBeOnTheScreen();
   });
 });
+
+describe("add people to a group", () => {
+  const katherine = { id: 4, firstName: "Katherine", lastName: "Johnson" };
+
+  async function openAddPeople() {
+    await openGroup();
+    await fireEvent.press(screen.getByRole("button", { name: "Add people" }));
+    // People already in the group (Ada, Alan, Grace) are hidden from the search
+    apiReplies("GET /users?search=a", 200, [ada, alan, grace, katherine]);
+    await fireEvent.changeText(await screen.findByLabelText("Find people"), "a");
+    await fireEvent.press(screen.getByRole("button", { name: "Search" }));
+    await fireEvent.press(await screen.findByLabelText("Add Katherine Johnson"));
+  }
+
+  it("lists the people in a group", async () => {
+    await openGroup();
+
+    expect(screen.getByText("People: You, Alan Turing, Grace Hopper")).toBeOnTheScreen();
+  });
+
+  it("lets any participant add someone, then goes back to the group", async () => {
+    await openAddPeople();
+    expect(screen.queryByLabelText("Add Alan Turing")).toBeNull();
+    apiReplies("POST /conversations/6/participants", 201, group);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Add to group" }));
+
+    expect(apiRequests("POST /conversations/6/participants")[0].body).toEqual({ userIds: [4] });
+    expect(await screen.findByLabelText("Message")).toBeOnTheScreen();
+  });
+
+  it("shows the API's error and stays on the screen", async () => {
+    await openAddPeople();
+    apiReplies("POST /conversations/6/participants", 409, {
+      message: "One or more users are already in the conversation",
+    });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Add to group" }));
+
+    expect(await screen.findByText("One or more users are already in the conversation")).toBeOnTheScreen();
+  });
+});

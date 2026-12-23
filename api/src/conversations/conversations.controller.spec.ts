@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { JwtAuthGuard, type JwtPayload } from '../auth/jwt-auth.guard.js';
 import { ConversationsController } from './conversations.controller.js';
 import { ConversationsService } from './conversations.service.js';
+import type { AddParticipantsDto } from './dto/add-participants.dto.js';
 import type { CreateConversationDto } from './dto/create-conversation.dto.js';
 import type { UpdateConversationDto } from './dto/update-conversation.dto.js';
 import type { Conversation } from './entities/conversation.entity.js';
@@ -22,12 +23,17 @@ describe('ConversationsController', () => {
 
   let remove: jest.Mock<(conversationId: number, userId: number) => Promise<void>>;
 
+  let addParticipants: jest.Mock<
+    (conversationId: number, userId: number, dto: AddParticipantsDto) => Promise<Conversation>
+  >;
+
   beforeEach(async () => {
     create = jest.fn();
     findAllForUser = jest.fn();
     findOneForUser = jest.fn();
     updateTitle = jest.fn();
     remove = jest.fn();
+    addParticipants = jest.fn();
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConversationsController],
@@ -40,6 +46,7 @@ describe('ConversationsController', () => {
             findOneForUser,
             updateTitle,
             remove,
+            addParticipants,
           },
         },
       ],
@@ -156,5 +163,15 @@ describe('ConversationsController', () => {
     await expect(controller.remove(10, user)).resolves.toBeUndefined();
 
     expect(remove).toHaveBeenCalledWith(10, 1);
+  });
+
+  it('adds participants to a conversation as the logged-in user', async () => {
+    const user: JwtPayload = { sub: 1, role: 'user' };
+    const dto: AddParticipantsDto = { userIds: [4, 5] };
+    const conversation = { id: 10, isGroup: true } as Conversation;
+    addParticipants.mockResolvedValue(conversation);
+
+    await expect(controller.addParticipants(10, user, dto)).resolves.toBe(conversation);
+    expect(addParticipants).toHaveBeenCalledWith(10, 1, dto);
   });
 });

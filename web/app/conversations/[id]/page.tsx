@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { apiGet, getCurrentUser } from "@/lib/auth";
 import type { Conversation, Message, PublicUser } from "@/lib/types";
 import {
+  addParticipants,
   deleteConversation,
   deleteMessage,
   editMessage,
@@ -12,6 +13,7 @@ import {
 } from "../../actions";
 import { pageClass } from "../../ui/field";
 import { conversationTitle } from "../title";
+import { AddPeopleForm } from "./add-people-form";
 import {
   DeleteConversationButton,
   MessageItem,
@@ -72,6 +74,15 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
         <RefreshButton />
       </div>
 
+      {conversation.isGroup && (
+        <p className="text-sm">
+          People:{" "}
+          {conversation.participants
+            .map((p) => (p.id === user.id ? "You" : `${p.firstName} ${p.lastName}`))
+            .join(", ")}
+        </p>
+      )}
+
       {conversation.isGroup && isCreator && (
         <RenameForm title={conversation.title ?? ""} action={renameConversation.bind(null, conversationId)} />
       )}
@@ -95,6 +106,13 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
       )}
 
       <SendMessageForm action={sendMessage.bind(null, conversationId)} />
+
+      {conversation.isGroup && (
+        <AddPeopleForm
+          participantIds={conversation.participants.map((p) => p.id)}
+          action={addParticipants.bind(null, conversationId)}
+        />
+      )}
 
       {isCreator && <DeleteConversationButton action={deleteConversation.bind(null, conversationId)} />}
     </>
