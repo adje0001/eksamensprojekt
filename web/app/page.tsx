@@ -4,6 +4,7 @@ import { apiGet, getCurrentUser } from "@/lib/auth";
 import type { Conversation } from "@/lib/types";
 import { logout } from "./actions";
 import { conversationTitle } from "./conversations/title";
+import { RealtimeRefresh } from "./realtime-refresh";
 import { buttonClass, pageClass } from "./ui/field";
 
 // Start page: who is logged in and their conversations. Needs login: proxy.ts redirects when
@@ -52,6 +53,8 @@ async function Conversations() {
   ]);
   return (
     <section className="flex flex-col gap-3">
+      {/* Read here, while rendering per request, so the value is the one the server runs with */}
+      <RealtimeRefresh apiUrl={process.env.PUBLIC_API_URL ?? null} />
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Conversations</h2>
         <Link href="/conversations/new" className={buttonClass}>

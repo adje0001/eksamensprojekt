@@ -4,6 +4,7 @@ import {
     getConversations,
     type Conversation,
 } from "@/lib/conversations";
+import { RealtimeRefresh } from "../realtime-refresh";
 import { conversationTitle } from "./title";
 
 export default function ConversationsPage() {
@@ -29,27 +30,36 @@ async function ConversationList() {
         getConversations(),
     ]);
 
-    if (conversations.length === 0) {
-        return (
-            <section className="rounded border border-dashed p-6 text-center">
-                <h2 className="font-medium">No conversations yet</h2>
-                <p className="mt-1 text-sm text-gray-600">
-                    Your conversations will appear here.
-                </p>
-            </section>
-        );
-    }
-
     return (
-        <ul className="flex flex-col gap-3">
-            {conversations.map((conversation) => (
-                <ConversationItem
-                    key={conversation.id}
-                    conversation={conversation}
-                    currentUserId={user.id}
-                />
-            ))}
-        </ul>
+        <>
+            {/* Reloads the list when a conversation or message changes. Rendered in one place,
+                so the first conversation arriving does not reconnect the socket. */}
+            <RealtimeRefresh apiUrl={process.env.PUBLIC_API_URL ?? null} />
+            {conversations.length === 0 ? (
+                <EmptyList />
+            ) : (
+                <ul className="flex flex-col gap-3">
+                    {conversations.map((conversation) => (
+                        <ConversationItem
+                            key={conversation.id}
+                            conversation={conversation}
+                            currentUserId={user.id}
+                        />
+                    ))}
+                </ul>
+            )}
+        </>
+    );
+}
+
+function EmptyList() {
+    return (
+        <section className="rounded border border-dashed p-6 text-center">
+            <h2 className="font-medium">No conversations yet</h2>
+            <p className="mt-1 text-sm text-gray-600">
+                Your conversations will appear here.
+            </p>
+        </section>
     );
 }
 

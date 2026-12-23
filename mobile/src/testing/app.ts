@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
-import { renderRouter } from "expo-router/testing-library";
+import { act, renderRouter } from "expo-router/testing-library";
+import * as socketIo from "socket.io-client";
 import ConversationScreen from "@/app/conversations/[id]";
 import NewConversation from "@/app/conversations/new";
 import Home from "@/app/index";
@@ -21,6 +22,48 @@ jest.mock("expo-secure-store", () => ({
 
 export const storedToken = () => SecureStore.getItemAsync("token");
 
+// Fake socket.io: each io() call gives a socket that the test can send server events to
+type FakeSocket = {
+  url: string;
+  options: { path?: string; auth?: { token?: string } };
+  connected: boolean;
+  serverSends: (event: string, data: unknown) => void;
+};
+jest.mock("socket.io-client", () => {
+  const sockets: unknown[] = [];
+  const io = jest.fn((url: string, options: object) => {
+    const handlers = new Map<string, Set<(data: unknown) => void>>();
+    const socket = {
+      url,
+      options,
+      connected: true,
+      on: (event: string, handler: (data: unknown) => void) => {
+        if (!handlers.has(event)) handlers.set(event, new Set());
+        handlers.get(event)!.add(handler);
+        // The fake server accepts every connection right away
+        if (event === "connect") Promise.resolve().then(() => handler(undefined));
+      },
+      off: (event: string, handler: (data: unknown) => void) => handlers.get(event)?.delete(handler),
+      disconnect: () => {
+        socket.connected = false;
+      },
+      serverSends: (event: string, data: unknown) => handlers.get(event)?.forEach((handler) => handler(data)),
+    };
+    sockets.push(socket);
+    return socket;
+  });
+  return { io, sockets };
+});
+const allSockets = (socketIo as unknown as { sockets: FakeSocket[] }).sockets;
+
+// The sockets the app has open right now
+export const openSockets = () => allSockets.filter((socket) => socket.connected);
+
+// The API sends a realtime event to the logged-in user
+export async function serverSends(event: string, data: unknown) {
+  await act(async () => openSockets().forEach((socket) => socket.serverSends(event, data)));
+}
+
 // The fake API: "METHOD /path" -> the answer. Screens call several routes at once,
 // so answers are found by route, not by the order of the calls.
 const routes = new Map<string, { status: number; data: unknown }>();
@@ -28,6 +71,7 @@ const routes = new Map<string, { status: number; data: unknown }>();
 beforeEach(() => {
   mockStore.clear();
   routes.clear();
+  allSockets.length = 0;
   globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
     const route = `${init?.method ?? "GET"} ${url.replace(API_URL, "")}`;
     const reply = routes.get(route);
