@@ -1,13 +1,20 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, QueryFailedError, Repository } from 'typeorm';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { Conversation } from './entities/conversation.entity.js';
 import { ConversationParticipant } from './entities/conversation-participant.entity.js';
+import { AddParticipantsDto } from './dto/add-participants.dto.js';
 import { CreateConversationDto } from './dto/create-conversation.dto.js';
 import { UpdateConversationDto } from './dto/update-conversation.dto.js';
 
 const POSTGRES_FOREIGN_KEY_VIOLATION_CODE = '23503';
+const POSTGRES_UNIQUE_VIOLATION_CODE = '23505';
 
 // Only public fields: other participants must never see a user's email or password hash
 export type Participant = { id: number; firstName: string; lastName: string };
@@ -153,6 +160,51 @@ export class ConversationsService {
         .filter((participant) => participant.conversationId === conversation.id)
         .map(({ user }) => ({ id: user.id, firstName: user.firstName, lastName: user.lastName })),
     }));
+  }
+
+  // Any participant of a group may add people. All are added in one transaction: if one user is
+  // already in the group (409) or does not exist (400), nobody is added.
+  async addParticipants(
+    conversationId: number,
+    currentUserId: number,
+    dto: AddParticipantsDto,
+  ): Promise<ConversationWithParticipants> {
+    // 404 for a conversation the user is not in, so outsiders cannot tell whether it exists
+    const conversation = await this.findOneForUser(conversationId, currentUserId);
+
+    if (!conversation.isGroup) {
+      throw new BadRequestException('Only a group conversation can get more participants');
+    }
+
+    try {
+      await this.dataSource.transaction(async (manager) => {
+        const participantsRepository = manager.getRepository(ConversationParticipant);
+        // insert, not save: save would update a row that already exists instead of failing
+        await participantsRepository.insert(
+          dto.userIds.map((userId) => ({ conversationId, userId })),
+        );
+      });
+    } catch (error) {
+      if (error instanceof QueryFailedError) {
+        // The primary key (conversation_id, user_id) stops a user from being added twice
+        if (error.driverError.code === POSTGRES_UNIQUE_VIOLATION_CODE) {
+          throw new ConflictException('One or more users are already in the conversation');
+        }
+        if (error.driverError.code === POSTGRES_FOREIGN_KEY_VIOLATION_CODE) {
+          throw new BadRequestException('One or more users were not found');
+        }
+      }
+      throw error;
+    }
+
+    const updated = await this.findOneForUser(conversationId, currentUserId);
+
+    // The new participants get the group in their list; the others see the new names
+    const existingIds = conversation.participants.map((participant) => participant.id);
+    this.realtime.sendToUsers(dto.userIds, 'conversation.created', updated);
+    this.realtime.sendToUsers(existingIds, 'conversation.updated', updated);
+
+    return updated;
   }
 
   async updateTitle(

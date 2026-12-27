@@ -11,6 +11,7 @@ npx expo-doctor    # checks dependencies and config
 npm test           # Jest tests in src/__tests__/
 ```
 
+- A group screen lists its people and has "Add people" (`src/app/conversations/add-people.tsx`), which uses the same search as "New conversation" (`src/components/people-picker.tsx`).
 - Screens live in `src/app/` (Expo Router: one file per screen, `_layout.tsx` defines navigation).
 - Other code (components, hooks) goes in `src/`, outside `src/app/`.
 - The JWT is kept in `expo-secure-store` (`src/lib/session.tsx`). `_layout.tsx` shows login and signup without a token, the other screens with one.

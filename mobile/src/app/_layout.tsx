@@ -52,6 +52,7 @@ function RootNavigator() {
         />
         <Stack.Screen name="profile" options={{ title: "Profile" }} />
         <Stack.Screen name="conversations/new" options={{ title: "New conversation" }} />
+        <Stack.Screen name="conversations/add-people" options={{ title: "Add people" }} />
         <Stack.Screen name="conversations/[id]" options={{ title: "Conversation" }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>

@@ -4,7 +4,13 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { ConversationsService } from './conversations.service.js';
 import { Conversation } from './entities/conversation.entity.js';
 import { ConversationParticipant } from './entities/conversation-participant.entity.js';
-import { DataSource, DeleteResult, FindManyOptions, FindOneOptions } from 'typeorm';
+import {
+  DataSource,
+  DeleteResult,
+  FindManyOptions,
+  FindOneOptions,
+  QueryFailedError,
+} from 'typeorm';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 describe('ConversationsService', () => {
@@ -42,6 +48,7 @@ describe('ConversationsService', () => {
           options: FindOneOptions<ConversationParticipant>,
         ) => Promise<ConversationParticipant | null>
       >(),
+    insert: jest.fn<(rows: ParticipantInput[]) => Promise<unknown>>(),
   };
 
   const realtime = {
@@ -474,5 +481,80 @@ describe('ConversationsService', () => {
       createdById: 2,
     });
     expect(realtime.sendToUsers).not.toHaveBeenCalled();
+  });
+
+  describe('addParticipants', () => {
+    const group = { id: 10, title: 'Eksamensgruppen', isGroup: true } as Conversation;
+    const user = (id: number) => ({ id, firstName: `User${id}`, lastName: 'Test' });
+
+    // User 1 is in the conversation, together with user 2
+    function memberOf(conversation: Conversation) {
+      participantsRepository.findOne.mockResolvedValue({
+        conversationId: conversation.id,
+        userId: 1,
+        conversation,
+      } as ConversationParticipant);
+      participantsRepository.find.mockResolvedValue([
+        { conversationId: conversation.id, user: user(1) },
+        { conversationId: conversation.id, user: user(2) },
+      ] as ConversationParticipant[]);
+    }
+
+    const postgresError = (code: string) =>
+      new QueryFailedError('INSERT', [], Object.assign(new Error(code), { code }));
+
+    it('adds the users in a transaction and tells new and existing participants', async () => {
+      memberOf(group);
+      participantsRepository.insert.mockResolvedValue({});
+
+      await service.addParticipants(10, 1, { userIds: [3, 4] });
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(participantsRepository.insert).toHaveBeenCalledWith([
+        { conversationId: 10, userId: 3 },
+        { conversationId: 10, userId: 4 },
+      ]);
+      expect(realtime.sendToUsers).toHaveBeenCalledWith(
+        [3, 4],
+        'conversation.created',
+        expect.objectContaining({ id: 10 }),
+      );
+      expect(realtime.sendToUsers).toHaveBeenCalledWith(
+        [1, 2],
+        'conversation.updated',
+        expect.objectContaining({ id: 10 }),
+      );
+    });
+
+    it('rejects a user who is not in the conversation with 404', async () => {
+      participantsRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.addParticipants(10, 1, { userIds: [3] })).rejects.toThrow(
+        'Conversation 10 not found',
+      );
+      expect(participantsRepository.insert).not.toHaveBeenCalled();
+    });
+
+    it('rejects a direct conversation with 400', async () => {
+      memberOf({ ...group, isGroup: false } as Conversation);
+
+      await expect(service.addParticipants(10, 1, { userIds: [3] })).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(participantsRepository.insert).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['23505', 409, 'a user is already in the group'],
+      ['23503', 400, 'a user does not exist'],
+    ])('maps Postgres error %s to %i (%s) and sends no event', async (code, status) => {
+      memberOf(group);
+      participantsRepository.insert.mockRejectedValue(postgresError(code));
+
+      await expect(service.addParticipants(10, 1, { userIds: [3] })).rejects.toMatchObject({
+        status,
+      });
+      expect(realtime.sendToUsers).not.toHaveBeenCalled();
+    });
   });
 });
