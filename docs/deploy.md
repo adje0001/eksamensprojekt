@@ -187,8 +187,23 @@ ports without replying, so the script gives up after 3 seconds per port (`nc -G 
 | Server | The dev-only role `claude_ro` does not exist |
 | Server | `db`, `api` and `web` publish no ports, `caddy` publishes only 80 and 443 |
 
-Output from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1, 4 December 2026),
-before Caddy and HTTPS were added. The server address is replaced by `<server-ip>`:
+Output from your own computer after the move to HTTPS (22 December 2026). The server
+address is replaced by `<server-ip>`:
+
+```
+$ scripts/verify-prod.sh <server-ip>
+Checks from outside the server
+OK    web app answers on https://<server>/login with a valid certificate
+OK    API answers on https://<server>/api/health
+OK    http:// redirects to https://
+OK    Postgres (5432) is not reachable from outside
+OK    API and web (3000) are not reachable from outside
+
+All checks passed
+```
+
+Output on the server from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1,
+4 December 2026), before Caddy was added, so without the `web` and `caddy` port checks:
 
 ```
 $ sudo scripts/verify-prod.sh --on-server
@@ -204,15 +219,8 @@ OK    api publishes no ports
 All checks passed
 ```
 
-```
-$ scripts/verify-prod.sh <server-ip>
-Checks from outside the server
-OK    web app answers on http://<server>/login
-OK    Postgres (5432) is not reachable from outside
-OK    API (3000) is not reachable from outside
-
-All checks passed
-```
+Run the check from your own computer, not on the server: from the server, traffic to its own
+address does not pass the firewall the same way, so the closed-port checks prove less.
 
 ## Update to a new version
 
@@ -251,10 +259,16 @@ Then, from your own computer: `scripts/verify-prod.sh 65.109.229.17`, and on the
 Backup, from the repo folder (custom format, compressed):
 
 ```bash
+sudo -v    # log in to sudo first, so it does not ask in the middle of the dump
 sudo docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U postgres -d chatapp --format=custom > backup-$(date +%F).dump
+  pg_dump -U postgres -d chatapp --format=custom < /dev/null > backup-$(date +%F).dump
 chmod 600 backup-*.dump    # the dump contains password hashes
+ls -l backup-*.dump        # should be some KB, not 0 bytes
 ```
+
+`< /dev/null` matters: `exec` reads from the terminal while it runs, so without it the command
+can wait forever, and lines pasted after it go to the container instead of the shell. Run the
+commands one at a time and wait for the prompt.
 
 Copy it off the server, e.g. from your own computer: `scp <user>@<server-ip>:eksamensprojekt/backup-*.dump .`
 

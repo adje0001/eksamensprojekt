@@ -9,9 +9,14 @@ import type { Conversation, PublicUser } from "@/lib/types";
 
 // What a form shows after a failed or successful submit. values refills the fields
 // (React resets a form after its action runs). Passwords are never sent back.
-export type FormState = { error?: string; message?: string; values?: Record<string, string> };
+export type FormState = {
+  error?: string;
+  message?: string;
+  values?: Record<string, string>;
+};
 
-const field = (formData: FormData, name: string) => String(formData.get(name) ?? "");
+const field = (formData: FormData, name: string) =>
+  String(formData.get(name) ?? "");
 
 // The browser's address. The API rate-limits login and signup per client IP, and without this it
 // would see the web server's address for every user. In production Caddy sets X-Forwarded-For to
@@ -19,7 +24,10 @@ const field = (formData: FormData, name: string) => String(formData.get(name) ??
 // the socket if the browser sent none, so a browser could pick its own address: safe only behind Caddy.
 const clientIp = async () => (await headers()).get("x-forwarded-for");
 
-export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function signup(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const values = {
     firstName: field(formData, "firstName"),
     lastName: field(formData, "lastName"),
@@ -40,7 +48,10 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   redirect("/login?created=1");
 }
 
-export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function login(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const email = field(formData, "email");
   const res = await api("/auth/login", {
     method: "POST",
@@ -66,7 +77,10 @@ async function requireToken() {
   return token;
 }
 
-export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function updateProfile(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const token = await requireToken();
 
   const values = {
@@ -100,14 +114,19 @@ export async function deleteAccount(): Promise<FormState> {
 // Used by the new conversation form while the user searches, so it returns data, not a FormState
 export async function searchUsers(search: string): Promise<PublicUser[]> {
   const token = await requireToken();
-  const res = await api(`/users?search=${encodeURIComponent(search)}`, { token });
+  const res = await api(`/users?search=${encodeURIComponent(search)}`, {
+    token,
+  });
   if (res.status === 401) redirect("/login");
   return res.ok ? res.data : [];
 }
 
 // One other person makes a direct conversation, more make a group. The API checks the rules
 // (a group needs a title and at least two others, the creator is added automatically).
-export async function createConversation(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function createConversation(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const token = await requireToken();
 
   const participantIds = formData.getAll("participantIds").map(Number);
@@ -146,13 +165,18 @@ export async function renameConversation(
   return { message: "Title saved", values: { title } };
 }
 
-export async function deleteConversation(conversationId: number): Promise<FormState> {
+export async function deleteConversation(
+  conversationId: number,
+): Promise<FormState> {
   const token = await requireToken();
-  const res = await api(`/conversations/${conversationId}`, { method: "DELETE", token });
+  const res = await api(`/conversations/${conversationId}`, {
+    method: "DELETE",
+    token,
+  });
   if (res.status === 401) redirect("/login");
   if (!res.ok) return { error: errorMessage(res.data) };
 
-  redirect("/");
+  redirect("/conversations");
 }
 
 export async function sendMessage(
@@ -183,11 +207,14 @@ export async function editMessage(
 ): Promise<FormState> {
   const token = await requireToken();
   const body = field(formData, "body");
-  const res = await api(`/conversations/${conversationId}/messages/${messageId}`, {
-    method: "PATCH",
-    body: { body },
-    token,
-  });
+  const res = await api(
+    `/conversations/${conversationId}/messages/${messageId}`,
+    {
+      method: "PATCH",
+      body: { body },
+      token,
+    },
+  );
   if (res.status === 401) redirect("/login");
   if (!res.ok) return { error: errorMessage(res.data), values: { body } };
 
@@ -195,12 +222,18 @@ export async function editMessage(
   return { message: "Saved" };
 }
 
-export async function deleteMessage(conversationId: number, messageId: string): Promise<FormState> {
+export async function deleteMessage(
+  conversationId: number,
+  messageId: string,
+): Promise<FormState> {
   const token = await requireToken();
-  const res = await api(`/conversations/${conversationId}/messages/${messageId}`, {
-    method: "DELETE",
-    token,
-  });
+  const res = await api(
+    `/conversations/${conversationId}/messages/${messageId}`,
+    {
+      method: "DELETE",
+      token,
+    },
+  );
   if (res.status === 401) redirect("/login");
   if (!res.ok) return { error: errorMessage(res.data) };
 

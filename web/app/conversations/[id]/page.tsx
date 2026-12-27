@@ -27,7 +27,7 @@ export default function ConversationPage({ params }: PageProps<"/conversations/[
       <Suspense fallback={<p>Loading…</p>}>
         <ConversationView params={params} />
       </Suspense>
-      <Link href="/" className="text-sm underline">
+      <Link href="/conversations" className="text-sm underline">
         Back to conversations
       </Link>
     </main>
