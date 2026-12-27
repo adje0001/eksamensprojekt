@@ -27,9 +27,7 @@ First time only: `npx playwright install chromium` downloads the test browser.
 | `/conversations/new` | Yes | Search for people (`GET /users?search=`) and start a direct conversation (one person) or a group (two or more, with a title) (`POST /conversations`) |
 | `/conversations/[id]` | Yes | Read the latest 50 messages and send one. Edit or delete your own messages. The creator can rename a group and delete the conversation. Someone outside the conversation gets "not found" |
 
-Not yet in the API, so not in the web app either:
-- Realtime: new messages from others show after **Refresh** (there is no WebSocket gateway yet).
-- Participants: the API does not list who is in a conversation, so a direct conversation shows as "Direct message" instead of the other person's name.
+Realtime: `app/realtime-refresh.tsx` listens to the API's socket.io events on `/`, `/conversations` and `/conversations/[id]`, and reloads the page's data (`router.refresh()`). The browser sends the httpOnly token cookie with the handshake, so no JavaScript reads the token. `PUBLIC_API_URL` is the API as the browser sees it: `/api` in production (Caddy, same origin). Without it, the browser connects to port 3000 on the same host (local development).
 
 ## How login works
 - The forms call Server Actions in `app/actions.ts`. They run on the Next.js server and call the API with `lib/api.ts`.

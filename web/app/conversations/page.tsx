@@ -4,6 +4,7 @@ import { apiGet, getCurrentUser } from "@/lib/auth";
 import type { Conversation } from "@/lib/types";
 import { buttonClass, pageClass } from "../ui/field";
 import { conversationTitle } from "./title";
+import { RealtimeRefresh } from "../realtime-refresh";
 
 export default function ConversationsPage() {
     return (
@@ -34,18 +35,17 @@ async function ConversationList() {
         apiGet<Conversation[]>("/conversations"),
     ]);
 
-    if (conversations.length === 0) {
-        return (
+    return (
+        <>
+            <RealtimeRefresh apiUrl={process.env.PUBLIC_API_URL ?? null} />
+            {conversations.length === 0 ? (
             <section className="rounded border border-dashed p-6 text-center">
                 <h2 className="font-medium">No conversations yet</h2>
                 <p className="mt-1 text-sm text-zinc-500">
                     Your conversations will appear here.
                 </p>
             </section>
-        );
-    }
-
-    return (
+            ) : (
         <ul className="flex flex-col divide-y divide-zinc-300 rounded border border-zinc-300 dark:divide-zinc-700 dark:border-zinc-700">
             {conversations.map((conversation) => (
                 <li key={conversation.id}>
@@ -74,5 +74,7 @@ async function ConversationList() {
                 </li>
             ))}
         </ul>
+            )}
+        </>
     );
 }

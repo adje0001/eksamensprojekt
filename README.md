@@ -23,7 +23,9 @@ You can also sign up with your own account.
 
 How to use it: sign up, log in, start a conversation with one person or a group, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page.
 
-Mobile: the same features as the web app, in Expo Go. Pull down on a screen to load new messages (no realtime yet).
+Mobile: the same features as the web app, in Expo Go.
+
+New, edited and deleted messages and conversations from others show by themselves (realtime), in the web app and on mobile.
 
 ## Status
 
@@ -33,7 +35,7 @@ Mobile: the same features as the web app, in Expo Go. Pull down on a screen to l
 | Edit profile, delete account     | Done | Done    | Done    |
 | Conversations (direct and group) | Done | Done    | Done    |
 | Messages (send, edit, delete)    | Done | Done    | Done    |
-| Realtime messages                | Done | Planned | Planned |
+| Realtime messages                | Done | Done    | Done    |
 
 ## Run it locally
 
@@ -98,7 +100,7 @@ All routes except `/health` and `/auth/*` need a login token.
 
 Conversations include their `participants` (id and name, never email).
 
-Realtime: a socket.io connection on the same port. Connect with the login token (`io(url, { auth: { token } })`) to receive `conversation.created/updated/deleted` and `message.created/updated/deleted` for your own conversations. The web and mobile apps do not listen yet: the web app has a Refresh button, and in the mobile app you pull down.
+Realtime: a socket.io connection on the same port. Connect with the login token (`io(url, { auth: { token } })`) to receive `conversation.created/updated/deleted` and `message.created/updated/deleted` for your own conversations. Mobile sends the token in `auth.token`. The web app cannot read its httpOnly cookie, so the browser sends the cookie with the handshake instead. Both apps only listen and load the data again; every change goes through the HTTP routes. Behind Caddy the path is `/api/socket.io/`.
 
 ## Users and roles
 

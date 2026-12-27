@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import type { FormState } from "../../actions";
 import { buttonClass, dangerButtonClass, FormMessage, inputClass } from "../../ui/field";
@@ -154,15 +153,5 @@ export function DeleteConversationButton({ action }: { action: Action }) {
         Delete conversation
       </button>
     </form>
-  );
-}
-
-// The API has no realtime updates yet, so new messages from others show after a refresh
-export function RefreshButton() {
-  const router = useRouter();
-  return (
-    <button type="button" onClick={() => router.refresh()} className="text-sm underline">
-      Refresh
-    </button>
   );
 }

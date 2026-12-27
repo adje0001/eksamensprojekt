@@ -7,8 +7,8 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 ## Stack
 
 - API: NestJS 12 (MVC) + TypeScript 6, ESM, in `api/`. Required by the Fullstack course
-- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile, conversations and messages. No realtime yet (Refresh button)
-- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Same features as the web app: account, profile, conversations and messages. No realtime yet (pull to refresh)
+- Web: Next.js 16 (React, App Router, Tailwind) in `web/`. Required by the Fullstack course. Has signup, login, logout, profile, conversations and messages, updated in realtime
+- Mobile: React Native + Expo SDK 58 (Expo Router, TypeScript) in `mobile/`. Same features as the web app: account, profile, conversations and messages, updated in realtime
 - Node 22 with npm 10 everywhere (`.nvmrc`). Each app has its own `package.json` and `engine-strict=true`
 - Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod). In prod, Caddy (`Caddyfile`) is the only public service: HTTPS on the server's IP, `/api/*` to the API, the rest to the web app
@@ -24,7 +24,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - `web/` (Next.js) and `mobile/` (Expo) are clients. Both call the API over HTTP. Neither talks to the database.
 - `web/` is the only web client. Expo can also build for the browser, but we do not use that: `mobile/` targets iOS and Android only.
 - Do not put business logic or DB access in Next.js Route Handlers or Server Actions. Mobile could not use it, and rules would have to be enforced twice.
-- Realtime messages: a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io) in `api/src/realtime/`. Built in the API. The clients do not subscribe yet.
+- Realtime messages: a WebSocket gateway in Nest (`@nestjs/websockets` + socket.io) in `api/src/realtime/`. Clients only listen and load their data again; every change goes through the HTTP routes. Mobile sends the JWT in `auth.token` (`mobile/src/lib/realtime.ts`). Web sends the httpOnly cookie with the handshake (`web/app/realtime-refresh.tsx`, `PUBLIC_API_URL`); the API accepts the cookie only from `WEB_ORIGIN`.
 - Auth: JWT issued by the API. Web keeps it in an httpOnly cookie. Mobile keeps it in `expo-secure-store`.
 - Rate limiting: login and signup only, per client IP (`api/src/auth/rate-limit.guard.ts`, `AUTH_RATE_LIMIT`, default 10 a minute). Web forwards the browser's IP in `X-Forwarded-For`.
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
