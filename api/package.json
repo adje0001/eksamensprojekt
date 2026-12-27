@@ -24,7 +24,8 @@
     "migration:run": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:run",
     "migration:revert": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:revert",
     "migration:show": "tsx ./node_modules/typeorm/cli.js -d src/db/admin-data-source.ts migration:show",
-    "migration:run:prod": "typeorm -d dist/db/admin-data-source.js migration:run"
+    "migration:run:prod": "typeorm -d dist/db/admin-data-source.js migration:run",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\""
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",

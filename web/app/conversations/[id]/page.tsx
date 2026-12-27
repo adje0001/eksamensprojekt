@@ -12,12 +12,12 @@ import {
   sendMessage,
 } from "../../actions";
 import { pageClass } from "../../ui/field";
+import { RealtimeRefresh } from "../../realtime-refresh";
 import { conversationTitle } from "../title";
 import { AddPeopleForm } from "./add-people-form";
 import {
   DeleteConversationButton,
   MessageItem,
-  RefreshButton,
   RenameForm,
   SendMessageForm,
 } from "./conversation-forms";
@@ -29,7 +29,7 @@ export default function ConversationPage({ params }: PageProps<"/conversations/[
       <Suspense fallback={<p>Loading…</p>}>
         <ConversationView params={params} />
       </Suspense>
-      <Link href="/" className="text-sm underline">
+      <Link href="/conversations" className="text-sm underline">
         Back to conversations
       </Link>
     </main>
@@ -69,10 +69,8 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{conversationTitle(conversation, user.id)}</h1>
-        <RefreshButton />
-      </div>
+      <RealtimeRefresh apiUrl={process.env.PUBLIC_API_URL ?? null} />
+      <h1 className="text-2xl font-semibold">{conversationTitle(conversation, user.id)}</h1>
 
       {conversation.isGroup && (
         <p className="text-sm">
