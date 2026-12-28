@@ -29,7 +29,7 @@ export async function createUserViaApi(request: APIRequestContext, user: TestUse
 }
 
 // Logs in through the API and returns the token, or null if the login fails
-export async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
+async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
   const login = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
   });

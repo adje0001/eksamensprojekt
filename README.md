@@ -29,17 +29,17 @@ New, edited and deleted messages and conversations from others show by themselve
 
 ## Status
 
-| Feature                          | API  | Web     | Mobile  |
-| -------------------------------- | ---- | ------- | ------- |
-| Sign up, log in, log out         | Done | Done    | Done    |
-| Edit profile, delete account     | Done | Done    | Done    |
-| Conversations (direct and group) | Done | Done    | Done    |
-| Messages (send, edit, delete)    | Done | Done    | Done    |
-| Realtime messages                | Done | Done    | Done    |
-| Add people to a group            | Done | Done    | Done    |
-| Admin moderation (delete any message or conversation) | Done | Done | Not planned |
-| Rate limiting on login and signup | Done | -      | -       |
-| HTTPS (Caddy reverse proxy)      | Done | Done    | Done    |
+| Feature                           | API  | Web  | Mobile      |
+| --------------------------------- | ---- | ---- | ----------- |
+| Sign up, log in, log out          | Done | Done | Done        |
+| Edit profile, delete account      | Done | Done | Done        |
+| Conversations (direct and group)  | Done | Done | Done        |
+| Messages (send, edit, delete)     | Done | Done | Done        |
+| Realtime messages                 | Done | Done | Done        |
+| Add people to a group             | Done | Done | Done        |
+| Admin moderation                  | Done | Done | Not planned |
+| Rate limiting on login and signup | Done | -    | -           |
+| HTTPS (Caddy reverse proxy)       | Done | Done | Done        |
 
 ## Run it locally
 
