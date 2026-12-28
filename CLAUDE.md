@@ -13,9 +13,9 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Database: PostgreSQL 17 + TypeORM
 - Containers: Docker + Docker Compose (dev), Hetzner VPS Ubuntu (prod). In prod, Caddy (`Caddyfile`) is the only public service: HTTPS on the server's IP, `/api/*` to the API, the rest to the web app
 - Version control: GitHub + GitHub Flow
-- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. The API and web jobs also run `npm audit` (high, production packages), the API job runs `prettier --check`. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. See `docs/ci-and-branch-protection.md`
+- CI: GitHub Actions (`.github/workflows/ci.yml`): seven jobs. API, database (migrations, integration tests, drift), web, mobile, E2E, Docker image, production compose. The API and web jobs also run `npm audit` (high, production packages); the API, web and mobile jobs run `prettier --check`. Dependabot (`.github/dependabot.yml`) opens weekly update PRs. See `docs/ci-and-branch-protection.md`
 - Tests: Jest + Supertest (API), Playwright (web E2E), Jest + jest-expo + React Native Testing Library (mobile, faked API, no E2E)
-- Lint: ESLint
+- Lint and format: ESLint, Prettier (`.prettierrc` in each app: width 100 in `api/`, 120 in `web/` and `mobile/`)
 - Project management: GitHub Projects (Kanban), user stories, MoSCoW
 
 ## Architecture
@@ -29,7 +29,7 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 - Roles: `user` or `admin`, in the token. `@Roles('admin')` + `RolesGuard` (`api/src/auth/`) protect the moderation routes in `api/src/admin/` (403 for others). Admins are made with SQL only (README, "Users and roles").
 - Rate limiting: login and signup only, per client IP (`api/src/auth/rate-limit.guard.ts`, `AUTH_RATE_LIMIT`, default 10 a minute). Web forwards the browser's IP in `X-Forwarded-For`.
 - Shared types: copy DTO shapes into each client for now. Add a shared package only if copying becomes a real problem.
-- Scope (MoSCoW): Must = API (auth, conversations, messages, realtime) + full web client. Should = mobile client with login, conversation list, read and send messages. Could = push notifications, images, typing indicator.
+- Scope (MoSCoW): Must = API (auth, conversations, messages, realtime, roles) + full web client + mobile client with the same features. Could = push notifications, images, typing indicator.
 
 ## Layout
 
@@ -49,8 +49,8 @@ Scenario: own project. A chat app with users, 1:1 and group conversations, and m
 
 Run npm commands inside the app folder (`api/`, `web/` or `mobile/`). The API needs the DB running first (`docker compose up -d db`).
 
-- Web: `npm run dev` (http://localhost:3001, the API uses 3000), `npm run lint`, `npm run typecheck`, `npm run build`
-- Mobile: `npm start` (Expo Go), `npm run lint`, `npm run typecheck`, `npm test`, `npx expo-doctor`. Add packages with `npx expo install <pkg>`
+- Web: `npm run dev` (http://localhost:3001, the API uses 3000), `npm run lint`, `npm run format`, `npm run typecheck`, `npm run build`
+- Mobile: `npm start` (Expo Go), `npm run lint`, `npm run format`, `npm run typecheck`, `npm test`, `npx expo-doctor`. Add packages with `npx expo install <pkg>`
 
 API:
 

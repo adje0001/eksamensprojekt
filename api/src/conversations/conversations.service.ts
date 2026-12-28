@@ -17,8 +17,8 @@ const POSTGRES_FOREIGN_KEY_VIOLATION_CODE = '23503';
 const POSTGRES_UNIQUE_VIOLATION_CODE = '23505';
 
 // Only public fields: other participants must never see a user's email or password hash
-export type Participant = { id: number; firstName: string; lastName: string };
-export type ConversationWithParticipants = Conversation & { participants: Participant[] };
+type Participant = { id: number; firstName: string; lastName: string };
+type ConversationWithParticipants = Conversation & { participants: Participant[] };
 
 @Injectable()
 export class ConversationsService {

@@ -6,6 +6,7 @@ iOS/Android client for the chat app. Status: sign up, log in, log out, profile, 
 npm install
 npm start          # scan the QR code with Expo Go on your phone (same network as your computer)
 npm run lint
+npm run format     # Prettier (CI runs format:check)
 npm run typecheck
 npx expo-doctor    # checks dependencies and config
 npm test           # Jest tests in src/__tests__/

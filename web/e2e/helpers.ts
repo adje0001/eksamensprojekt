@@ -3,7 +3,7 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 // The API the web app talks to. Tests call it directly only to set up and clean up users.
 export const API_URL = process.env.API_URL ?? "http://localhost:3000";
-export const PASSWORD = "Secret123!";
+const PASSWORD = "Secret123!";
 
 export function newUser(firstName = "Anna") {
   return {

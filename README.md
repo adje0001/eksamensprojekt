@@ -23,7 +23,7 @@ You can also sign up with your own account.
 
 How to use it: sign up, log in, start a conversation with one person or a group, add more people to a group later, and write messages. You can edit or delete your own messages, and change or delete your account on the profile page.
 
-Mobile: the same features as the web app, in Expo Go.
+Mobile: the same features as the web app except admin moderation, in Expo Go.
 
 New, edited and deleted messages and conversations from others show by themselves (realtime), in the web app and on mobile.
 
@@ -36,6 +36,10 @@ New, edited and deleted messages and conversations from others show by themselve
 | Conversations (direct and group) | Done | Done    | Done    |
 | Messages (send, edit, delete)    | Done | Done    | Done    |
 | Realtime messages                | Done | Done    | Done    |
+| Add people to a group            | Done | Done    | Done    |
+| Admin moderation (delete any message or conversation) | Done | Done | Not planned |
+| Rate limiting on login and signup | Done | -      | -       |
+| HTTPS (Caddy reverse proxy)      | Done | Done    | Done    |
 
 ## Run it locally
 

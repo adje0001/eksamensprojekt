@@ -5,7 +5,7 @@ import type { PublicUser } from "@/lib/types";
 import { searchUsers } from "../actions";
 import { buttonClass, inputClass } from "../ui/field";
 
-export const fullName = (user: PublicUser) => `${user.firstName} ${user.lastName}`;
+const fullName = (user: PublicUser) => `${user.firstName} ${user.lastName}`;
 
 // "Find people": search users and pick some. Used by "New conversation" and "Add people".
 // hiddenIds are never shown (the current user, or people already in the group).
