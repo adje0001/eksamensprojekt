@@ -18,7 +18,7 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -67,7 +67,7 @@ jobs:
       DB_APP_PASSWORD: ci_app
       JWT_SECRET: ci_jwt_secret_not_used_anywhere_else
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -110,7 +110,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -132,7 +132,7 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -149,7 +149,7 @@ jobs:
     name: E2E web against API
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start database, migrations and API with Docker Compose
         # Throwaway values for this CI run only. Not real secrets.
         run: |
@@ -189,7 +189,7 @@ jobs:
     name: Docker image builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t chatapp-api ./api
       - name: Image runs as non-root
         run: test "$(docker run --rm chatapp-api whoami)" = "node"
@@ -199,7 +199,7 @@ jobs:
     name: Production compose and web image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Env file from .env.production.example with dummy secrets
         # Empty values become "dummy". Not real secrets. No other values are set, so if the
         # example misses a key the compose file needs, the next step fails.
