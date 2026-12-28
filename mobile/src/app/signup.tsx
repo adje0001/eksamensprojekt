@@ -27,11 +27,29 @@ export default function Signup() {
 
   return (
     <Screen>
-      <Field label="First name" value={firstName} onChangeText={setFirstName} autoCapitalize="words" autoComplete="given-name" />
-      <Field label="Last name" value={lastName} onChangeText={setLastName} autoCapitalize="words" autoComplete="family-name" />
+      <Field
+        label="First name"
+        value={firstName}
+        onChangeText={setFirstName}
+        autoCapitalize="words"
+        autoComplete="given-name"
+      />
+      <Field
+        label="Last name"
+        value={lastName}
+        onChangeText={setLastName}
+        autoCapitalize="words"
+        autoComplete="family-name"
+      />
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
-      <Field label="Confirm password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry autoComplete="new-password" />
+      <Field
+        label="Confirm password"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        secureTextEntry
+        autoComplete="new-password"
+      />
       <FormMessage error={error} />
       <Button title="Sign up" onPress={submit} disabled={pending} />
     </Screen>

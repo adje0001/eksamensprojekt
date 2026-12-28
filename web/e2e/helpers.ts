@@ -18,10 +18,7 @@ export function newUser(firstName = "Anna") {
 export type TestUser = ReturnType<typeof newUser>;
 
 // Creates a user through the API, so tests that are not about signup start faster
-export async function createUserViaApi(
-  request: APIRequestContext,
-  user: TestUser,
-) {
+export async function createUserViaApi(request: APIRequestContext, user: TestUser) {
   const res = await request.post(`${API_URL}/auth/signup`, {
     data: { ...user, confirmPassword: user.password },
   });
@@ -71,7 +68,21 @@ export async function createConversationViaApi(
 export function makeAdminViaDb(user: TestUser) {
   const output = execFileSync(
     "docker",
-    ["compose", "exec", "-T", "db", "psql", "-U", "chat_admin", "-d", "chatapp", "-v", "ON_ERROR_STOP=1", "-v", `email=${user.email}`],
+    [
+      "compose",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-U",
+      "chat_admin",
+      "-d",
+      "chatapp",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `email=${user.email}`,
+    ],
     { cwd: "..", input: "UPDATE users SET role = 'admin' WHERE email = :'email';", encoding: "utf8" },
   );
   expect(output.trim(), "the user to make admin must exist").toBe("UPDATE 1");

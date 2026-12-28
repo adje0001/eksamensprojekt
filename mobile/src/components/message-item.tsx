@@ -5,8 +5,7 @@ import { colors, Field, FormMessage, styles } from "./form";
 // Answers undefined when it worked, or the error to show
 type Action = () => Promise<string | undefined>;
 
-const formatTime = (date: string) =>
-  new Date(date).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
+const formatTime = (date: string) => new Date(date).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
 
 // One message. The sender can edit it in place or delete it.
 export function MessageItem({

@@ -15,14 +15,7 @@ export function SendMessageForm({ action }: { action: Action }) {
       <label htmlFor="body" className="text-sm font-medium">
         Message
       </label>
-      <textarea
-        id="body"
-        name="body"
-        rows={3}
-        required
-        defaultValue={state.values?.body}
-        className={inputClass}
-      />
+      <textarea id="body" name="body" rows={3} required defaultValue={state.values?.body} className={inputClass} />
       <FormMessage error={state.error} />
       <button type="submit" disabled={pending} className={`${buttonClass} self-end`}>
         Send

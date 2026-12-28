@@ -1,17 +1,8 @@
 import { expect, test } from "@playwright/test";
-import {
-  API_URL,
-  createUserViaApi,
-  deleteUserViaApi,
-  logInViaForm,
-  newUser,
-} from "./helpers";
+import { API_URL, createUserViaApi, deleteUserViaApi, logInViaForm, newUser } from "./helpers";
 
 test.describe("conversations", () => {
-  test("a logged-in user without conversations sees the empty state", async ({
-    page,
-    request,
-  }) => {
+  test("a logged-in user without conversations sees the empty state", async ({ page, request }) => {
     const user = newUser();
     await createUserViaApi(request, user);
 
@@ -34,30 +25,19 @@ test.describe("conversations", () => {
         }),
       ).toBeVisible();
 
-      await expect(
-        page.getByText("Your conversations will appear here."),
-      ).toBeVisible();
+      await expect(page.getByText("Your conversations will appear here.")).toBeVisible();
     } finally {
       await deleteUserViaApi(request, user);
     }
   });
 
-  test("a logged-in user sees their group conversation", async ({
-    page,
-    request,
-  }) => {
+  test("a logged-in user sees their group conversation", async ({ page, request }) => {
     const owner = newUser("Olivia");
     const participantOne = newUser("Peter");
     const participantTwo = newUser("Sofie");
 
-    const createdParticipantOne = await createUserViaApi(
-      request,
-      participantOne,
-    );
-    const createdParticipantTwo = await createUserViaApi(
-      request,
-      participantTwo,
-    );
+    const createdParticipantOne = await createUserViaApi(request, participantOne);
+    const createdParticipantTwo = await createUserViaApi(request, participantTwo);
     await createUserViaApi(request, owner);
 
     let accessToken: string | undefined;
@@ -100,9 +80,7 @@ test.describe("conversations", () => {
         }),
       ).toBeVisible();
 
-      await expect(
-        page.getByText("Group conversation", { exact: true }),
-      ).toBeVisible();
+      await expect(page.getByText("Group conversation", { exact: true })).toBeVisible();
     } finally {
       if (accessToken && conversationId) {
         await request.delete(`${API_URL}/conversations/${conversationId}`, {

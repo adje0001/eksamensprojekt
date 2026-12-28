@@ -1,12 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  createUserViaApi,
-  deleteUserViaApi,
-  logInViaForm,
-  newUser,
-  submitLogin,
-  type TestUser,
-} from "./helpers";
+import { createUserViaApi, deleteUserViaApi, logInViaForm, newUser, submitLogin, type TestUser } from "./helpers";
 
 // Users created in a test are deleted afterwards through the API
 let created: TestUser[] = [];
@@ -34,15 +27,10 @@ test.describe("sign up", () => {
     await page.getByRole("button", { name: "Sign up" }).click();
 
     await expect(page).toHaveURL("/login?created=1");
-    await expect(
-      page.getByText("Account created. Please log in."),
-    ).toBeVisible();
+    await expect(page.getByText("Account created. Please log in.")).toBeVisible();
   });
 
-  test("2a. a taken email shows the API's error and keeps the form", async ({
-    page,
-    request,
-  }) => {
+  test("2a. a taken email shows the API's error and keeps the form", async ({ page, request }) => {
     const user = track(newUser());
     await createUserViaApi(request, user);
 
@@ -78,11 +66,7 @@ test.describe("sign up", () => {
 });
 
 test.describe("log in and out", () => {
-  test("3. login shows the user, and the token is not readable from JavaScript", async ({
-    page,
-    context,
-    request,
-  }) => {
+  test("3. login shows the user, and the token is not readable from JavaScript", async ({ page, context, request }) => {
     const user = track(newUser());
     await createUserViaApi(request, user);
 
@@ -106,19 +90,14 @@ test.describe("log in and out", () => {
     await expect(page).toHaveURL("/login");
   });
 
-  test("5. pages that need login send you to /login (denied access)", async ({
-    page,
-  }) => {
+  test("5. pages that need login send you to /login (denied access)", async ({ page }) => {
     for (const path of ["/", "/profile", "/conversations"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
   });
 
-  test("5b. a cookie the API rejects also sends you to /login (denied access)", async ({
-    page,
-    context,
-  }) => {
+  test("5b. a cookie the API rejects also sends you to /login (denied access)", async ({ page, context }) => {
     // proxy.ts lets this through (the cookie exists). The API must reject it.
     await context.addCookies([
       {
@@ -143,9 +122,7 @@ test.describe("log in and out", () => {
     await page.getByRole("button", { name: "Log out" }).click();
 
     await expect(page).toHaveURL("/login");
-    expect(
-      (await context.cookies()).find((c) => c.name === "token"),
-    ).toBeUndefined();
+    expect((await context.cookies()).find((c) => c.name === "token")).toBeUndefined();
     await page.goto("/");
     await expect(page).toHaveURL("/login");
   });
@@ -167,10 +144,7 @@ test.describe("profile", () => {
     await expect(page.getByText("Logged in as Annie Jensen")).toBeVisible();
   });
 
-  test("7b. an email that belongs to someone else shows an error", async ({
-    page,
-    request,
-  }) => {
+  test("7b. an email that belongs to someone else shows an error", async ({ page, request }) => {
     const anna = track(newUser("Anna"));
     const bo = track(newUser("Bo"));
     await createUserViaApi(request, anna);
@@ -184,10 +158,7 @@ test.describe("profile", () => {
     await expect(page.getByText("Email is already registered")).toBeVisible();
   });
 
-  test("8. the user can delete their account and cannot log in again", async ({
-    page,
-    request,
-  }) => {
+  test("8. the user can delete their account and cannot log in again", async ({ page, request }) => {
     const user = track(newUser());
     await createUserViaApi(request, user);
     await logInViaForm(page, user);
@@ -197,18 +168,13 @@ test.describe("profile", () => {
     await page.getByRole("button", { name: "Delete account" }).click();
 
     await expect(page).toHaveURL("/login?deleted=1");
-    await expect(
-      page.getByText("Your account has been deleted."),
-    ).toBeVisible();
+    await expect(page.getByText("Your account has been deleted.")).toBeVisible();
 
     await submitLogin(page, user);
     await expect(page.getByText("Invalid email or password")).toBeVisible();
   });
 
-  test("8b. a delete the API refuses does not claim the account was deleted", async ({
-    page,
-    request,
-  }) => {
+  test("8b. a delete the API refuses does not claim the account was deleted", async ({ page, request }) => {
     const user = track(newUser());
     await createUserViaApi(request, user);
     await logInViaForm(page, user);
@@ -220,8 +186,6 @@ test.describe("profile", () => {
     await page.getByRole("button", { name: "Delete account" }).click();
 
     await expect(page).toHaveURL("/login");
-    await expect(
-      page.getByText("Your account has been deleted."),
-    ).not.toBeVisible();
+    await expect(page.getByText("Your account has been deleted.")).not.toBeVisible();
   });
 });
