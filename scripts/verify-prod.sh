@@ -65,8 +65,10 @@ on_server() {
     output=$(sql chat_app "DROP TABLE messages" 2>&1)
     [[ $output == *"must be owner of table messages"* ]]
   }
+  # The query must succeed too: empty output from a failed query proves nothing
   no_claude_ro() {
-    [ -z "$(sql postgres "SELECT 1 FROM pg_roles WHERE rolname = 'claude_ro'")" ]
+    local out
+    out=$(sql postgres "SELECT 1 FROM pg_roles WHERE rolname = 'claude_ro'") && [ -z "$out" ]
   }
   # Succeeds if the service's container has no ports published on the host at all
   no_published_ports() {

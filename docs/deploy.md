@@ -202,22 +202,26 @@ OK    API and web (3000) are not reachable from outside
 All checks passed
 ```
 
-Output on the server from the first deploy (Hetzner, Ubuntu 26.04, Docker Compose v5.8.1,
-4 December 2026), before Caddy was added, so without the `web` and `caddy` port checks:
+Output on the server (Hetzner, Ubuntu 26.04) after the update to realtime and group
+invites, 28 December 2026:
 
 ```
 $ sudo scripts/verify-prod.sh --on-server
 Checks on the server
-OK    db, api and web are running
+OK    db, api, web and caddy are running
 OK    web reaches the API over the Docker network
 OK    chat_app can read data
 OK    chat_app cannot drop a table (least privilege)
 OK    dev-only role claude_ro does not exist
 OK    db publishes no ports
 OK    api publishes no ports
+OK    web publishes no ports
+OK    caddy publishes only 80 and 443
 
 All checks passed
 ```
+
+Without `sudo` the script cannot reach Docker, and every check that asks Docker fails.
 
 Run the check from your own computer, not on the server: from the server, traffic to its own
 address does not pass the firewall the same way, so the closed-port checks prove less.
