@@ -8,6 +8,8 @@ import {
   deleteConversation,
   deleteMessage,
   editMessage,
+  moderateDeleteConversation,
+  moderateDeleteMessage,
   renameConversation,
   sendMessage,
 } from "../../actions";
@@ -66,6 +68,8 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
   names.set(user.id, "You");
 
   const isCreator = conversation.createdById === user.id;
+  // Admins get moderation buttons. Hiding them is only UX: the API enforces the role.
+  const isAdmin = user.role === "admin";
 
   return (
     <>
@@ -98,6 +102,7 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
               isMine={message.senderId === user.id}
               editAction={editMessage.bind(null, conversationId, message.id)}
               deleteAction={deleteMessage.bind(null, conversationId, message.id)}
+              moderateAction={isAdmin ? moderateDeleteMessage.bind(null, message.id) : undefined}
             />
           ))}
         </ul>
@@ -113,6 +118,12 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
       )}
 
       {isCreator && <DeleteConversationButton action={deleteConversation.bind(null, conversationId)} />}
+      {!isCreator && isAdmin && (
+        <DeleteConversationButton
+          action={moderateDeleteConversation.bind(null, conversationId)}
+          label="Delete conversation (moderator)"
+        />
+      )}
     </>
   );
 }

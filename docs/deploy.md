@@ -232,6 +232,21 @@ sudo docker compose -f docker-compose.prod.yml up -d --build
 `migrate` runs again and applies new migrations ("No migrations are pending" if there are
 none). The data in the `pgdata` volume stays.
 
+## Make a user admin
+
+Nobody can become admin through the API. Run this on the server, from the repo folder, with the
+user's email (the user must exist and log in again afterwards):
+
+```bash
+sudo docker compose -f docker-compose.prod.yml exec -T db psql -U chat_admin -d chatapp -v email='someone@example.com' <<'SQL'
+UPDATE users SET role = 'admin' WHERE email = :'email';
+SQL
+```
+
+`UPDATE 1` means done. `chat_admin` owns the schema; the running API (`chat_app`) could also
+do it, but the API has no route for it on purpose. To take the role away, run the same with
+`role = 'user'`; it takes effect when the user's token expires (at most 1 hour).
+
 ## Move an existing HTTP deploy to HTTPS (one time)
 
 For a server that was deployed before Caddy was added. Run on the server, in order:

@@ -16,6 +16,7 @@ describe('MessagesService', () => {
     save: jest.fn(),
     find: jest.fn(),
     findOne: jest.fn(),
+    findOneBy: jest.fn(),
     delete: jest.fn(),
   };
 
@@ -306,5 +307,30 @@ describe('MessagesService', () => {
       conversationId: 3,
       senderId: 8,
     });
+  });
+
+  it('lets an admin delete any message, without a participant check', async () => {
+    messagesRepository.findOneBy.mockImplementation(async () => ({
+      id: '42',
+      conversationId: 3,
+      senderId: 8,
+    }));
+    messagesRepository.delete.mockImplementation(async () => ({ affected: 1 }));
+
+    await service.removeAsAdmin('42');
+
+    expect(participantsRepository.findOne).not.toHaveBeenCalled();
+    expect(messagesRepository.delete).toHaveBeenCalledWith({ id: '42', conversationId: 3 });
+    expect(realtime.sendToConversation).toHaveBeenCalledWith(3, 'message.deleted', {
+      id: '42',
+      conversationId: 3,
+    });
+  });
+
+  it('answers 404 to an admin for a message that does not exist', async () => {
+    messagesRepository.findOneBy.mockImplementation(async () => null);
+
+    await expect(service.removeAsAdmin('42')).rejects.toThrow('Message not found');
+    expect(messagesRepository.delete).not.toHaveBeenCalled();
   });
 });

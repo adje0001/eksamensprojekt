@@ -62,7 +62,7 @@ describe('UsersService', () => {
     });
   });
 
-  it('returns the own profile with email but without hash or role', async () => {
+  it('returns the own profile with email and role but without hash', async () => {
     findOneBy.mockResolvedValue({
       id: 1,
       firstName: 'Filip',
@@ -78,6 +78,7 @@ describe('UsersService', () => {
       firstName: 'Filip',
       lastName: 'Jensen',
       email: 'filip@test.dk',
+      role: 'user',
     });
   });
 

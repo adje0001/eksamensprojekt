@@ -86,20 +86,32 @@ export class MessagesService {
 
   async remove(conversationId: number, messageId: string, userId: number): Promise<void> {
     await this.ensureParticipant(conversationId, userId);
+    await this.deleteAndNotify({ id: messageId, conversationId, senderId: userId });
+  }
 
-    const result = await this.messagesRepository.delete({
-      id: messageId,
-      conversationId,
-      senderId: userId,
-    });
+  // Moderation: no participant or sender check. Only AdminController calls this, behind @Roles('admin').
+  async removeAsAdmin(messageId: string): Promise<void> {
+    const message = await this.messagesRepository.findOneBy({ id: messageId });
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+    await this.deleteAndNotify({ id: messageId, conversationId: message.conversationId });
+  }
+
+  private async deleteAndNotify(where: {
+    id: string;
+    conversationId: number;
+    senderId?: number;
+  }): Promise<void> {
+    const result = await this.messagesRepository.delete(where);
 
     if (!result.affected) {
       throw new NotFoundException('Message not found');
     }
 
-    await this.realtime.sendToConversation(conversationId, 'message.deleted', {
-      id: messageId,
-      conversationId,
+    await this.realtime.sendToConversation(where.conversationId, 'message.deleted', {
+      id: where.id,
+      conversationId: where.conversationId,
     });
   }
 

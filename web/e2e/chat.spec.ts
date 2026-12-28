@@ -4,7 +4,9 @@ import {
   createUserViaApi,
   deleteUserViaApi,
   logInViaForm,
+  makeAdminViaDb,
   newUser,
+  sendMessageViaApi,
   type TestUser,
 } from "./helpers";
 
@@ -307,4 +309,37 @@ test("19. a direct conversation has no Add people form", async ({ page, request 
 
   await expect(page.getByRole("heading", { name: "Bo Jensen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Add people" })).toHaveCount(0);
+});
+
+test("20. a normal user sees no moderation buttons", async ({ page, request }) => {
+  // Bo created the conversation and wrote the message, so Anna may delete neither
+  const id = await createConversationViaApi(request, bo, anna);
+  const text = await sendMessageViaApi(request, bo, id, "Hello from Bo");
+  await logInViaForm(page, anna);
+  await page.goto(`/conversations/${id}`);
+
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByRole("button", { name: /moderator/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete conversation" })).toHaveCount(0);
+});
+
+test("21. an admin can delete someone else's message and conversation", async ({ page, request }) => {
+  const admin = newUser("Admin");
+  await createUserViaApi(request, admin);
+  try {
+    makeAdminViaDb(admin);
+    const id = await createConversationViaApi(request, bo, admin);
+    const text = await sendMessageViaApi(request, bo, id, "Something rude");
+    await logInViaForm(page, admin);
+    await page.goto(`/conversations/${id}`);
+
+    page.on("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Delete (moderator)" }).click();
+    await expect(page.getByText(text)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Delete conversation (moderator)" }).click();
+    await expect(page).toHaveURL("/conversations");
+  } finally {
+    await deleteUserViaApi(request, admin);
+  }
 });

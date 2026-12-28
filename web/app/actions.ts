@@ -200,6 +200,26 @@ export async function deleteConversation(
   redirect("/conversations");
 }
 
+// Moderation (admin only). The API answers 403 to anyone else, so these are safe to expose.
+export async function moderateDeleteConversation(conversationId: number): Promise<FormState> {
+  const token = await requireToken();
+  const res = await api(`/admin/conversations/${conversationId}`, { method: "DELETE", token });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data) };
+
+  redirect("/conversations");
+}
+
+export async function moderateDeleteMessage(messageId: string): Promise<FormState> {
+  const token = await requireToken();
+  const res = await api(`/admin/messages/${messageId}`, { method: "DELETE", token });
+  if (res.status === 401) redirect("/login");
+  if (!res.ok) return { error: errorMessage(res.data) };
+
+  refresh();
+  return {};
+}
+
 export async function sendMessage(
   conversationId: number,
   _prev: FormState,
