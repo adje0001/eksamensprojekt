@@ -33,7 +33,8 @@ export class UsersService {
     };
   }
 
-  // The logged-in user's own profile. Includes email, unlike the public findOne().
+  // The logged-in user's own profile. Includes email and role, unlike the public findOne().
+  // The web app shows moderation buttons from the role; the API still checks it on every call.
   async findMe(id: number) {
     const user = await this.usersRepository.findOneBy({ id });
 
@@ -41,7 +42,13 @@ export class UsersService {
       throw new NotFoundException(`User with id ${id} was not found`);
     }
 
-    return { id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email };
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+    };
   }
 
   async search(searchTerm: string) {

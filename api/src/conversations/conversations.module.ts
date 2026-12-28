@@ -10,5 +10,6 @@ import { ConversationParticipant } from './entities/conversation-participant.ent
   imports: [RealtimeModule, TypeOrmModule.forFeature([Conversation, ConversationParticipant])],
   controllers: [ConversationsController],
   providers: [ConversationsService],
+  exports: [ConversationsService],
 })
 export class ConversationsModule {}

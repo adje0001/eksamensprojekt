@@ -233,18 +233,24 @@ export class ConversationsService {
   }
 
   async remove(conversationId: number, currentUserId: number): Promise<void> {
-    // Read before deleting: the delete also removes the participants (ON DELETE CASCADE)
-    const participantIds = await this.realtime.participantIds(conversationId);
+    await this.deleteAndNotify({ id: conversationId, createdById: currentUserId });
+  }
 
-    const result = await this.conversationsRepository.delete({
-      id: conversationId,
-      createdById: currentUserId,
-    });
+  // Moderation: no creator check. Only AdminController calls this, behind @Roles('admin').
+  async removeAsAdmin(conversationId: number): Promise<void> {
+    await this.deleteAndNotify({ id: conversationId });
+  }
+
+  private async deleteAndNotify(where: { id: number; createdById?: number }): Promise<void> {
+    // Read before deleting: the delete also removes the participants (ON DELETE CASCADE)
+    const participantIds = await this.realtime.participantIds(where.id);
+
+    const result = await this.conversationsRepository.delete(where);
 
     if (!result.affected) {
-      throw new NotFoundException(`Conversation ${conversationId} not found`);
+      throw new NotFoundException(`Conversation ${where.id} not found`);
     }
 
-    this.realtime.sendToUsers(participantIds, 'conversation.deleted', { id: conversationId });
+    this.realtime.sendToUsers(participantIds, 'conversation.deleted', { id: where.id });
   }
 }

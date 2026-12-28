@@ -146,7 +146,7 @@ describe('JWT auth (integration)', () => {
   });
 
   describe('GET /users/me', () => {
-    it('returns the logged-in user, including email', async () => {
+    it('returns the logged-in user, including email and role', async () => {
       const anna = await createUser('Anna');
 
       const res = await http().get('/users/me').set('Authorization', `Bearer ${anna.token}`);
@@ -157,6 +157,7 @@ describe('JWT auth (integration)', () => {
         firstName: 'Anna',
         lastName: 'Test',
         email: anna.email,
+        role: 'user',
       });
     });
   });

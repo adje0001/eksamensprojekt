@@ -2,6 +2,7 @@
 // and is imported here.
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { appDbOptions } from './db/data-source.js';
 import { HealthModule } from './health/health.module.js';
@@ -21,6 +22,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     MessagesModule,
     RealtimeModule,
     AuthModule,
+    AdminModule,
   ],
 })
 export class AppModule {}

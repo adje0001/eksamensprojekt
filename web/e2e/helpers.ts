@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 // The API the web app talks to. Tests call it directly only to set up and clean up users.
@@ -31,7 +32,7 @@ export async function createUserViaApi(
 }
 
 // Logs in through the API and returns the token, or null if the login fails
-async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
+export async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
   const login = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
   });
@@ -63,6 +64,32 @@ export async function createConversationViaApi(
   });
   expect(res.status()).toBe(201);
   return (await res.json()).id;
+}
+
+// Nobody can become admin through the API, so this runs the documented SQL statement as chat_admin
+// in the Docker Compose database (repo root, one level up from web/). Needs the dev stack running.
+export function makeAdminViaDb(user: TestUser) {
+  const output = execFileSync(
+    "docker",
+    ["compose", "exec", "-T", "db", "psql", "-U", "chat_admin", "-d", "chatapp", "-v", "ON_ERROR_STOP=1", "-v", `email=${user.email}`],
+    { cwd: "..", input: "UPDATE users SET role = 'admin' WHERE email = :'email';", encoding: "utf8" },
+  );
+  expect(output.trim(), "the user to make admin must exist").toBe("UPDATE 1");
+}
+
+// Sends a message through the API and returns its text
+export async function sendMessageViaApi(
+  request: APIRequestContext,
+  sender: TestUser,
+  conversationId: number,
+  body: string,
+) {
+  const res = await request.post(`${API_URL}/conversations/${conversationId}/messages`, {
+    data: { body },
+    headers: { Authorization: `Bearer ${await tokenViaApi(request, sender)}` },
+  });
+  expect(res.status()).toBe(201);
+  return body;
 }
 
 // Fills in and submits the login form. Does not wait for the result,

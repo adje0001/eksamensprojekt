@@ -557,4 +557,22 @@ describe('ConversationsService', () => {
       expect(realtime.sendToUsers).not.toHaveBeenCalled();
     });
   });
+
+  it('lets an admin delete any conversation, without a creator check', async () => {
+    realtime.participantIds.mockResolvedValue([1, 2]);
+    conversationsRepository.delete.mockResolvedValue({ affected: 1, raw: [] });
+
+    await service.removeAsAdmin(10);
+
+    expect(conversationsRepository.delete).toHaveBeenCalledWith({ id: 10 });
+    expect(realtime.sendToUsers).toHaveBeenCalledWith([1, 2], 'conversation.deleted', { id: 10 });
+  });
+
+  it('answers 404 to an admin for a conversation that does not exist', async () => {
+    realtime.participantIds.mockResolvedValue([]);
+    conversationsRepository.delete.mockResolvedValue({ affected: 0, raw: [] });
+
+    await expect(service.removeAsAdmin(10)).rejects.toThrow('Conversation 10 not found');
+    expect(realtime.sendToUsers).not.toHaveBeenCalled();
+  });
 });

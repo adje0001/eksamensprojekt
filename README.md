@@ -98,6 +98,8 @@ All routes except `/health` and `/auth/*` need a login token.
 | POST               | `/conversations/:id/participants`        | Add people to a group (`userIds`)   |
 | POST, GET          | `/conversations/:id/messages`            | Send, read the 50 newest            |
 | PATCH, DELETE      | `/conversations/:id/messages/:messageId` | Edit, delete own message            |
+| DELETE             | `/admin/messages/:messageId`             | Admin: delete any message           |
+| DELETE             | `/admin/conversations/:id`               | Admin: delete any conversation      |
 
 Conversations include their `participants` (id and name, never email).
 
@@ -111,8 +113,25 @@ Realtime: a socket.io connection on the same port. Connect with the login token 
 | User        | Find other users, start conversations, edit or delete own account       |
 | Participant | Read and send messages in the conversation, edit or delete own messages. Add people to a group |
 | Creator     | Also rename a group and delete the conversation                         |
+| Admin       | Also delete any message and any conversation (moderation), also ones they are not in |
 
-New users get the role `user`. The role is saved, but no route uses it yet.
+Every user has the role `user` or `admin` in the database. The API puts it in the login token, and `RolesGuard` with `@Roles('admin')` (`api/src/auth/`) checks it on the `/admin/*` routes:
+
+- No token or a bad token: `401`.
+- A normal user on an admin route: `403`. The route exists, but their role may not use it.
+- Someone who is not in a conversation, on the normal routes: `404`. Outsiders cannot even learn that a conversation exists.
+
+The web app shows "Delete (moderator)" buttons to admins only, in the conversations they are in: the web page loads a conversation through the normal route, which answers `404` to outsiders. The API's admin routes work on any conversation. Hiding the buttons is just for the screen; the API enforces the role. The mobile app has no moderation.
+
+Nobody can become admin through the API: signup rejects a `role` field. An admin is made with one SQL statement, run as the schema owner `chat_admin`. Locally, from the repo root (in production, see `docs/deploy.md`):
+
+```bash
+docker compose exec -T db psql -U chat_admin -d chatapp -v email='someone@example.com' <<'SQL'
+UPDATE users SET role = 'admin' WHERE email = :'email';
+SQL
+```
+
+It prints `UPDATE 1` (`UPDATE 0` means no user has that email). The user must log in again, because the role is read from the token. For the same reason, taking the role away (`SET role = 'user'`) takes effect when the token expires, after at most 1 hour, and so does deleting an admin's account: the API checks the token's signature and expiry, not the database. We chose that to keep one simple rule (the token says who you are and what you may do), and the token lives only 1 hour.
 
 ## Tests
 

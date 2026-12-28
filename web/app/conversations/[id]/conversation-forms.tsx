@@ -38,6 +38,7 @@ export function MessageItem({
   isMine,
   editAction,
   deleteAction,
+  moderateAction,
 }: {
   body: string;
   senderName: string;
@@ -45,6 +46,8 @@ export function MessageItem({
   isMine: boolean;
   editAction: Action;
   deleteAction: Action;
+  // Only passed for admins: delete someone else's message
+  moderateAction?: Action;
 }) {
   const [editing, setEditing] = useState(false);
   const [editState, editFormAction, editPending] = useActionState(async (prev: FormState, formData: FormData) => {
@@ -52,7 +55,11 @@ export function MessageItem({
     if (!result.error) setEditing(false);
     return result;
   }, {});
-  const [deleteState, deleteFormAction, deletePending] = useActionState(deleteAction, {});
+  const [deleteState, deleteFormAction, deletePending] = useActionState(
+    isMine || !moderateAction ? deleteAction : moderateAction,
+    {},
+  );
+  const canDelete = isMine || moderateAction !== undefined;
 
   return (
     <li
@@ -88,11 +95,13 @@ export function MessageItem({
         <p className="whitespace-pre-wrap">{body}</p>
       )}
 
-      {isMine && !editing && (
+      {canDelete && !editing && (
         <div className="flex gap-3">
-          <button type="button" onClick={() => setEditing(true)} className="text-sm underline">
-            Edit
-          </button>
+          {isMine && (
+            <button type="button" onClick={() => setEditing(true)} className="text-sm underline">
+              Edit
+            </button>
+          )}
           <form
             action={deleteFormAction}
             onSubmit={(event) => {
@@ -100,7 +109,7 @@ export function MessageItem({
             }}
           >
             <button type="submit" disabled={deletePending} className="text-sm text-red-600 underline">
-              Delete
+              {isMine ? "Delete" : "Delete (moderator)"}
             </button>
           </form>
         </div>
@@ -135,7 +144,13 @@ export function RenameForm({ title, action }: { title: string; action: Action })
   );
 }
 
-export function DeleteConversationButton({ action }: { action: Action }) {
+export function DeleteConversationButton({
+  action,
+  label = "Delete conversation",
+}: {
+  action: Action;
+  label?: string;
+}) {
   const [state, formAction, pending] = useActionState(action, {});
 
   return (
@@ -150,7 +165,7 @@ export function DeleteConversationButton({ action }: { action: Action }) {
     >
       <FormMessage error={state.error} />
       <button type="submit" disabled={pending} className={dangerButtonClass}>
-        Delete conversation
+        {label}
       </button>
     </form>
   );

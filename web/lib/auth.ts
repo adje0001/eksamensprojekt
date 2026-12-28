@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { api } from "./api";
 import { getToken } from "./session";
 
-export type CurrentUser = { id: number; firstName: string; lastName: string; email: string };
+// role is "user" or "admin". Only used to show or hide buttons: the API checks it on every call.
+export type CurrentUser = { id: number; firstName: string; lastName: string; email: string; role: string };
 
 // The logged-in user, checked by the API on every call. No token, an invalid or expired token
 // (401) or a deleted user (404) end at /login. Any other API error is thrown, so Next.js shows
