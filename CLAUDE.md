@@ -105,6 +105,7 @@ Applies to all code: TypeScript, SQL, Docker, YAML and shell.
 
 ## Docs
 
+- `docs/requirements.md`: user stories, acceptance tests, MoSCoW and tasks. The board is GitHub Project #1; every PR says `Closes #<issue>`.
 - `docs/ai-setup.md`: how this Claude Code setup works and how to use it.
 - `docs/ci-and-branch-protection.md`: the CI jobs and the rules on `main`.
 - `docs/deploy.md`: production runbook.
