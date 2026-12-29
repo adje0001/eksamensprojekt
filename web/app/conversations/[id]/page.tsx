@@ -17,12 +17,7 @@ import { pageClass } from "../../ui/field";
 import { RealtimeRefresh } from "../../realtime-refresh";
 import { conversationTitle } from "../title";
 import { AddPeopleForm } from "./add-people-form";
-import {
-  DeleteConversationButton,
-  MessageItem,
-  RenameForm,
-  SendMessageForm,
-} from "./conversation-forms";
+import { DeleteConversationButton, MessageItem, RenameForm, SendMessageForm } from "./conversation-forms";
 
 // params is request data, so the part that reads it sits behind <Suspense> (cacheComponents)
 export default function ConversationPage({ params }: PageProps<"/conversations/[id]">) {
@@ -79,9 +74,7 @@ async function ConversationView({ params }: { params: PageProps<"/conversations/
       {conversation.isGroup && (
         <p className="text-sm">
           People:{" "}
-          {conversation.participants
-            .map((p) => (p.id === user.id ? "You" : `${p.firstName} ${p.lastName}`))
-            .join(", ")}
+          {conversation.participants.map((p) => (p.id === user.id ? "You" : `${p.firstName} ${p.lastName}`)).join(", ")}
         </p>
       )}
 

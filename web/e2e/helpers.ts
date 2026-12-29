@@ -3,7 +3,7 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 // The API the web app talks to. Tests call it directly only to set up and clean up users.
 export const API_URL = process.env.API_URL ?? "http://localhost:3000";
-export const PASSWORD = "Secret123!";
+const PASSWORD = "Secret123!";
 
 export function newUser(firstName = "Anna") {
   return {
@@ -18,10 +18,7 @@ export function newUser(firstName = "Anna") {
 export type TestUser = ReturnType<typeof newUser>;
 
 // Creates a user through the API, so tests that are not about signup start faster
-export async function createUserViaApi(
-  request: APIRequestContext,
-  user: TestUser,
-) {
+export async function createUserViaApi(request: APIRequestContext, user: TestUser) {
   const res = await request.post(`${API_URL}/auth/signup`, {
     data: { ...user, confirmPassword: user.password },
   });
@@ -32,7 +29,7 @@ export async function createUserViaApi(
 }
 
 // Logs in through the API and returns the token, or null if the login fails
-export async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
+async function tokenViaApi(request: APIRequestContext, user: TestUser): Promise<string | null> {
   const login = await request.post(`${API_URL}/auth/login`, {
     data: { email: user.email, password: user.password },
   });
@@ -71,7 +68,21 @@ export async function createConversationViaApi(
 export function makeAdminViaDb(user: TestUser) {
   const output = execFileSync(
     "docker",
-    ["compose", "exec", "-T", "db", "psql", "-U", "chat_admin", "-d", "chatapp", "-v", "ON_ERROR_STOP=1", "-v", `email=${user.email}`],
+    [
+      "compose",
+      "exec",
+      "-T",
+      "db",
+      "psql",
+      "-U",
+      "chat_admin",
+      "-d",
+      "chatapp",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `email=${user.email}`,
+    ],
     { cwd: "..", input: "UPDATE users SET role = 'admin' WHERE email = :'email';", encoding: "utf8" },
   );
   expect(output.trim(), "the user to make admin must exist").toBe("UPDATE 1");

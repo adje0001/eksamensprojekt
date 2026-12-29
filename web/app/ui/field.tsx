@@ -55,7 +55,6 @@ export const cardClass = "mx-auto flex w-full max-w-sm flex-col gap-4 p-8";
 // Same as cardClass, but wider for the conversation pages
 export const pageClass = "mx-auto flex w-full max-w-2xl flex-col gap-4 p-8";
 
-export const dangerButtonClass =
-  "rounded border border-red-600 px-4 py-2 font-medium text-red-600 disabled:opacity-50";
+export const dangerButtonClass = "rounded border border-red-600 px-4 py-2 font-medium text-red-600 disabled:opacity-50";
 
 export const inputClass = "rounded border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";

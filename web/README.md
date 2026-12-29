@@ -6,6 +6,7 @@ Browser client for the chat app. It only talks to the NestJS API in `api/`. No b
 npm install
 npm run dev        # http://localhost:3001 (the API uses 3000)
 npm run lint
+npm run format     # Prettier (CI runs format:check)
 npm run typecheck  # generates route types first, then runs tsc
 npm run build
 npm run test:e2e   # Playwright E2E. Needs the API running: `docker compose up -d --build` in the repo root

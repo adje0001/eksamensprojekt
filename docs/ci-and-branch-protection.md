@@ -5,14 +5,14 @@
 
 1. **API:** lint, Prettier check, typecheck, unit tests, build, dependency audit. The integration tests need Postgres, so they run in the database job.
 2. **Database:** creates the roles with the same script as Docker, runs the migrations, runs the API integration tests, checks for drift between entities and migrations, checks that `chat_app` cannot drop tables, and reverts and re-runs the migrations.
-3. **Web:** lint, typecheck, build, dependency audit.
-4. **Mobile:** lint, typecheck, `expo-doctor`, Jest tests (screens with a faked API, no simulator).
+3. **Web:** lint, Prettier check, typecheck, build, dependency audit.
+4. **Mobile:** lint, Prettier check, typecheck, `expo-doctor`, Jest tests (screens with a faked API, no simulator).
 5. **E2E:** starts the database and API with Docker Compose, then runs the Playwright tests in `web/e2e/` in a real browser.
 6. **Docker:** builds the API image and checks it runs as non-root.
 7. **Production:** checks that `docker-compose.prod.yml` is valid with the keys in `.env.production.example`, that only `caddy` publishes ports (80 and 443) and that the `Caddyfile` is valid, then builds the web image and checks it runs as non-root.
 
 ## Quality and security checks
-- **Prettier:** `npm run format:check` in the API job fails if a file in `api/src` or `api/test` is not formatted (fix it with `npm run format`). Web and mobile do not have Prettier set up yet; it comes with a later formatting cleanup, since both still have unformatted files.
+- **Prettier:** `npm run format:check` in the API, web and mobile jobs fails if a code file is not formatted. Fix it with `npm run format` in that app. Each app has its own `.prettierrc`: the API keeps its width of 100; web and mobile use 120, which changed the fewest lines when they were first formatted.
 - **Dependency audit:** `npm audit --omit=dev --audit-level=high` in the API and web jobs fails if a package that runs in production has a known high or critical vulnerability.
   - `--omit=dev`: dev tools (Jest, ESLint, the Nest CLI) never reach the server; the Docker images install production packages only.
   - `high`: high and critical can be fixed straight away or block the merge. Low and moderate are often not reachable in our code and would make CI red for reasons we cannot act on; the weekly Dependabot updates usually bring their fixes anyway.

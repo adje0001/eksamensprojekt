@@ -28,7 +28,13 @@ export default function Login() {
     <Screen>
       <FormMessage message={created ? "Account created. Log in." : undefined} />
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
+      <Field
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="current-password"
+      />
       <FormMessage error={error} />
       <Button title="Log in" onPress={submit} disabled={pending} />
       <Link href="/signup" style={styles.link}>

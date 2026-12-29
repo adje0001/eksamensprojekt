@@ -31,9 +31,7 @@ test.afterEach(async ({ request }) => {
 async function addPerson(page: Page, user: TestUser) {
   await page.getByLabel("Find people").fill(user.email);
   await page.getByRole("button", { name: "Search" }).click();
-  await page
-    .getByRole("button", { name: `Add ${user.firstName} ${user.lastName}` })
-    .click();
+  await page.getByRole("button", { name: `Add ${user.firstName} ${user.lastName}` }).click();
 }
 
 async function send(page: Page, text: string) {
@@ -42,10 +40,7 @@ async function send(page: Page, text: string) {
   await expect(page.getByText(text)).toBeVisible();
 }
 
-test("9. a user starts a direct conversation, and the other person can read the message", async ({
-  page,
-  browser,
-}) => {
+test("9. a user starts a direct conversation, and the other person can read the message", async ({ page, browser }) => {
   await logInViaForm(page, anna);
   await page.getByRole("link", { name: "View conversations" }).click();
   await page.getByRole("link", { name: "New conversation" }).click();
@@ -68,9 +63,7 @@ test("9. a user starts a direct conversation, and the other person can read the 
   await boContext.close();
 });
 
-test("10. a group needs a title, and its creator can rename it", async ({
-  page,
-}) => {
+test("10. a group needs a title, and its creator can rename it", async ({ page }) => {
   await logInViaForm(page, anna);
   await page.goto("/conversations/new");
   await addPerson(page, bo);
@@ -81,15 +74,10 @@ test("10. a group needs a title, and its creator can rename it", async ({
   await expect(page.getByRole("heading", { name: "Friday bar" })).toBeVisible();
   await page.getByLabel("Group title").fill("Saturday bar");
   await page.getByRole("button", { name: "Rename" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Saturday bar" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Saturday bar" })).toBeVisible();
 });
 
-test("11. a user can edit and delete their own message", async ({
-  page,
-  request,
-}) => {
+test("11. a user can edit and delete their own message", async ({ page, request }) => {
   const id = await createConversationViaApi(request, anna, bo);
   await logInViaForm(page, anna);
   await page.goto(`/conversations/${id}`);
@@ -107,11 +95,7 @@ test("11. a user can edit and delete their own message", async ({
   await expect(page.getByText("No messages yet. Say hello.")).toBeVisible();
 });
 
-test("12. only the creator can delete a conversation", async ({
-  page,
-  browser,
-  request,
-}) => {
+test("12. only the creator can delete a conversation", async ({ page, browser, request }) => {
   const id = await createConversationViaApi(request, anna, bo);
 
   const boContext = await browser.newContext();
@@ -119,9 +103,7 @@ test("12. only the creator can delete a conversation", async ({
   await logInViaForm(boPage, bo);
   await boPage.goto(`/conversations/${id}`);
   await expect(boPage.getByText("No messages yet. Say hello.")).toBeVisible();
-  await expect(
-    boPage.getByRole("button", { name: "Delete conversation" }),
-  ).not.toBeVisible();
+  await expect(boPage.getByRole("button", { name: "Delete conversation" })).not.toBeVisible();
   await boContext.close();
 
   await logInViaForm(page, anna);
@@ -129,15 +111,10 @@ test("12. only the creator can delete a conversation", async ({
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete conversation" }).click();
   await expect(page).toHaveURL("/conversations");
-  await expect(
-    page.getByRole("heading", { name: "No conversations yet" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No conversations yet" })).toBeVisible();
 });
 
-test("13. a user outside the conversation gets not found (denied access)", async ({
-  page,
-  request,
-}) => {
+test("13. a user outside the conversation gets not found (denied access)", async ({ page, request }) => {
   const id = await createConversationViaApi(request, anna, bo);
   await logInViaForm(page, carl);
 
@@ -161,9 +138,7 @@ function liveSockets(page: Page) {
     if (!ws.url().includes("/socket.io/")) return;
     const socket = { ws, frames: [] as string[] };
     sockets.push(socket);
-    ws.on("framereceived", (frame) =>
-      socket.frames.push(String(frame.payload)),
-    );
+    ws.on("framereceived", (frame) => socket.frames.push(String(frame.payload)));
   });
   return sockets;
 }
@@ -173,12 +148,7 @@ function liveSockets(page: Page) {
 // Wait for an open Socket.IO connection before sending an event.
 async function connected(sockets: LiveSocket[]) {
   await expect
-    .poll(() =>
-      sockets.some(
-        ({ ws, frames }) =>
-          !ws.isClosed() && frames.some((frame) => frame.startsWith("40")),
-      ),
-    )
+    .poll(() => sockets.some(({ ws, frames }) => !ws.isClosed() && frames.some((frame) => frame.startsWith("40"))))
     .toBe(true);
 }
 
@@ -244,17 +214,11 @@ test("16. a user outside the conversation receives nothing (realtime, denied acc
   await page.waitForTimeout(1000);
 
   // socket.io events arrive as "42[...]". Pings ("2") are fine
-  expect(
-    carlSockets
-      .flatMap((socket) => socket.frames)
-      .filter((frame) => frame.startsWith("42")),
-  ).toEqual([]);
+  expect(carlSockets.flatMap((socket) => socket.frames).filter((frame) => frame.startsWith("42"))).toEqual([]);
   await carlContext.close();
 });
 
-test("17. leaving the conversation overview closes the realtime connection", async ({
-  page,
-}) => {
+test("17. leaving the conversation overview closes the realtime connection", async ({ page }) => {
   const sockets = liveSockets(page);
   await logInViaForm(page, anna);
   await page.getByRole("link", { name: "View conversations" }).click();
@@ -266,7 +230,11 @@ test("17. leaving the conversation overview closes the realtime connection", asy
   await expect.poll(() => sockets.every(({ ws }) => ws.isClosed())).toBe(true);
 });
 
-test("18. any participant can add people to a group, and the new person sees it", async ({ page, browser, request }) => {
+test("18. any participant can add people to a group, and the new person sees it", async ({
+  page,
+  browser,
+  request,
+}) => {
   const dina = newUser("Dina");
   await createUserViaApi(request, dina);
   try {

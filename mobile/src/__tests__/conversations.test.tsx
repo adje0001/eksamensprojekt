@@ -155,7 +155,9 @@ describe("conversation", () => {
 
   it("keeps the text when sending fails", async () => {
     await openGroup();
-    apiReplies("POST /conversations/6/messages", 400, { message: ["body must be shorter than or equal to 10000 characters"] });
+    apiReplies("POST /conversations/6/messages", 400, {
+      message: ["body must be shorter than or equal to 10000 characters"],
+    });
 
     await fireEvent.changeText(screen.getByLabelText("Message"), "Too long");
     await fireEvent.press(screen.getByRole("button", { name: "Send" }));

@@ -37,7 +37,14 @@ export function PeoplePicker({
 
   return (
     <>
-      <Field label="Find people" value={search} onChangeText={setSearch} placeholder="Name or email" onSubmitEditing={find} returnKeyType="search" />
+      <Field
+        label="Find people"
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Name or email"
+        onSubmitEditing={find}
+        returnKeyType="search"
+      />
       <Button title="Search" onPress={find} />
       <FormMessage error={error} />
       {shown?.length === 0 && <Text>No users found.</Text>}
