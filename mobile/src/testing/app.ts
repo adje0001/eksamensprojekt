@@ -3,6 +3,7 @@ import { act, renderRouter } from "expo-router/testing-library";
 import * as socketIo from "socket.io-client";
 import ConversationScreen from "@/app/conversations/[id]";
 import AddPeople from "@/app/conversations/add-people";
+import ConversationDetails from "@/app/conversations/details";
 import NewConversation from "@/app/conversations/new";
 import Home from "@/app/index";
 import RootLayout from "@/app/_layout";
@@ -22,6 +23,9 @@ jest.mock("expo-secure-store", () => ({
 }));
 
 export const storedToken = () => SecureStore.getItemAsync("token");
+
+// The keyboard is native code, so the tests use the package's own fake
+jest.mock("react-native-keyboard-controller", () => jest.requireActual("react-native-keyboard-controller/jest"));
 
 // Fake socket.io: each io() call gives a socket that the test can send server events to
 type FakeSocket = {
@@ -108,6 +112,7 @@ export async function renderApp({ token }: { token?: string } = {}) {
     profile: Profile,
     "conversations/new": NewConversation,
     "conversations/add-people": AddPeople,
+    "conversations/details": ConversationDetails,
     "conversations/[id]": ConversationScreen,
   });
 }

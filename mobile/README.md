@@ -1,6 +1,6 @@
 # Mobile client (React Native + Expo)
 
-iOS/Android client for the chat app. Status: sign up, log in, log out, profile, conversations (direct and group) and messages, like the web app. New messages and conversations show by themselves (realtime). Pulling down still loads again. It only talks to the NestJS API in `api/`. No business logic or database access here (see the Architecture section in the root `CLAUDE.md`).
+iOS/Android client for the chat app. Status: sign up, log in, log out, profile, conversations (direct and group) and messages, like the web app. New messages and conversations show by themselves (realtime). Pulling down the conversation list or a conversation's details loads again. It only talks to the NestJS API in `api/`. No business logic or database access here (see the Architecture section in the root `CLAUDE.md`).
 
 ```bash
 npm install
@@ -12,11 +12,12 @@ npx expo-doctor    # checks dependencies and config
 npm test           # Jest tests in src/__tests__/
 ```
 
-- A group screen lists its people and has "Add people" (`src/app/conversations/add-people.tsx`), which uses the same search as "New conversation" (`src/components/people-picker.tsx`).
+- The chat screen (`src/app/conversations/[id].tsx`) starts at the newest message (an inverted `FlatList`) and keeps the message field above the keyboard (`KeyboardAvoidingView` from `react-native-keyboard-controller`, which follows the keyboard smoothly and is included in Expo Go). Hold your own message down to edit or delete it.
+- "Details" in the chat's header (`src/app/conversations/details.tsx`) lists the people, renames a group and deletes the conversation. It also has "Add people" (`src/app/conversations/add-people.tsx`), which uses the same search as "New conversation" (`src/components/people-picker.tsx`).
 - Screens live in `src/app/` (Expo Router: one file per screen, `_layout.tsx` defines navigation).
 - Other code (components, hooks) goes in `src/`, outside `src/app/`.
 - The JWT is kept in `expo-secure-store` (`src/lib/session.tsx`). `_layout.tsx` shows login and signup without a token, the other screens with one.
-- Styling uses React Native's `StyleSheet`, no Tailwind (NativeWind does not support this Expo SDK yet). Shared colours and styles are in `src/components/form.tsx`, with the same zinc colours as the web app. The app is light mode only (`userInterfaceStyle` in `app.json`).
+- Styling uses React Native's `StyleSheet`, no Tailwind (NativeWind does not support this Expo SDK yet). Shared colours and styles are in `src/components/form.tsx`, with the same colours as the web app (`web/app/globals.css`). The app is light mode only (`userInterfaceStyle` in `app.json`).
 - The API address (`src/lib/api.ts`): by default the computer running the Expo dev server, port 3000. The phone must be on the same Wi-Fi.
 - To use the production API instead, set `EXPO_PUBLIC_API_URL` when starting Expo:
 

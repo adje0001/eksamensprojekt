@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { Avatar } from "@/components/avatar";
 import { Button, Field, FormMessage, styles } from "@/components/form";
 import { errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/session";
@@ -45,14 +46,15 @@ export function PeoplePicker({
         onSubmitEditing={find}
         returnKeyType="search"
       />
-      <Button title="Search" onPress={find} />
+      <Button title="Search" onPress={find} secondary />
       <FormMessage error={error} />
-      {shown?.length === 0 && <Text>No users found.</Text>}
+      {shown?.length === 0 && <Text style={styles.intro}>No users found.</Text>}
       {shown?.map((user) => (
-        <View key={user.id} style={styles.row}>
-          <Text>{fullName(user)}</Text>
+        <View key={user.id} style={styles.person}>
+          <Avatar name={fullName(user)} />
+          <Text style={styles.personName}>{fullName(user)}</Text>
           <Text
-            style={styles.textButton}
+            style={[styles.textButton, isSelected(user) && styles.disabled]}
             accessibilityRole="button"
             accessibilityLabel={`Add ${fullName(user)}`}
             disabled={isSelected(user)}
@@ -64,10 +66,11 @@ export function PeoplePicker({
       ))}
 
       <Text style={styles.heading}>{heading}</Text>
-      {selected.length === 0 && <Text>Nobody yet. Search and add someone above.</Text>}
+      {selected.length === 0 && <Text style={styles.intro}>Nobody yet. Search and add someone above.</Text>}
       {selected.map((user) => (
-        <View key={user.id} style={styles.row}>
-          <Text>{fullName(user)}</Text>
+        <View key={user.id} style={styles.person}>
+          <Avatar name={fullName(user)} />
+          <Text style={styles.personName}>{fullName(user)}</Text>
           <Text
             style={styles.textButton}
             accessibilityRole="button"

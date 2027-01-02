@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Button, Field, FormMessage, Screen } from "@/components/form";
+import { Text } from "react-native";
+import { Button, Field, FormMessage, Screen, styles } from "@/components/form";
 import { api, errorMessage } from "@/lib/api";
 
 export default function Signup() {
@@ -27,6 +28,8 @@ export default function Signup() {
 
   return (
     <Screen>
+      <Text style={styles.heading}>Create an account</Text>
+      <Text style={styles.intro}>Then you can start chatting.</Text>
       <Field
         label="First name"
         value={firstName}
