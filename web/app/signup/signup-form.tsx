@@ -9,7 +9,7 @@ export function SignupForm() {
   const values = state.values ?? {};
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} className="flex flex-col gap-4">
       <Field label="First name" name="firstName" defaultValue={values.firstName} autoComplete="given-name" />
       <Field label="Last name" name="lastName" defaultValue={values.lastName} autoComplete="family-name" />
       <Field label="Email" name="email" type="email" defaultValue={values.email} autoComplete="email" />

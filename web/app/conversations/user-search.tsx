@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { PublicUser } from "@/lib/types";
 import { searchUsers } from "../actions";
-import { buttonClass, inputClass } from "../ui/field";
+import { inputClass, secondaryButtonClass, textButtonClass } from "../ui/field";
 
 const fullName = (user: PublicUser) => `${user.firstName} ${user.lastName}`;
 
@@ -34,18 +34,18 @@ export function UserSearch({
         startSearch(async () => setResults(await searchUsers(search)));
       }}
     >
-      <label htmlFor="search" className="text-sm font-medium">
+      <label htmlFor="search" className="text-sm font-semibold">
         Find people
       </label>
       <div className="flex gap-2">
         <input id="search" name="search" type="search" placeholder="Name or email" className={`${inputClass} flex-1`} />
-        <button type="submit" disabled={searching} className={buttonClass}>
+        <button type="submit" disabled={searching} className={secondaryButtonClass}>
           Search
         </button>
       </div>
-      {shown?.length === 0 && <p className="text-sm">No users found.</p>}
+      {shown?.length === 0 && <p className="text-sm text-muted">No users found.</p>}
       {shown && shown.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {shown.map((user) => {
             const added = selectedIds.includes(user.id);
             return (
@@ -55,7 +55,7 @@ export function UserSearch({
                   type="button"
                   disabled={added}
                   onClick={() => onAdd(user)}
-                  className="text-sm underline disabled:no-underline disabled:opacity-50"
+                  className={textButtonClass}
                   aria-label={`Add ${fullName(user)}`}
                 >
                   {added ? "Added" : "Add"}
@@ -80,9 +80,9 @@ export function SelectedPeople({
   name: string;
   onRemove: (user: PublicUser) => void;
 }) {
-  if (people.length === 0) return <p className="text-sm">Nobody yet. Search and add someone above.</p>;
+  if (people.length === 0) return <p className="text-sm text-muted">Nobody yet. Search and add someone above.</p>;
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-2">
       {people.map((user) => (
         <li key={user.id} className="flex items-center justify-between">
           <span>{fullName(user)}</span>
@@ -90,7 +90,7 @@ export function SelectedPeople({
           <button
             type="button"
             onClick={() => onRemove(user)}
-            className="text-sm underline"
+            className={textButtonClass}
             aria-label={`Remove ${fullName(user)}`}
           >
             Remove

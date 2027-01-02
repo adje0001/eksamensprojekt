@@ -23,8 +23,8 @@ export function AddPeopleForm({
   }, {});
 
   return (
-    <section className="flex flex-col gap-3 rounded border border-zinc-300 p-3 dark:border-zinc-700">
-      <h2 className="font-medium">Add people</h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="font-bold">Add people</h2>
       <UserSearch
         hiddenIds={participantIds}
         selectedIds={selected.map((user) => user.id)}
@@ -37,7 +37,7 @@ export function AddPeopleForm({
           onRemove={(user) => setSelected(selected.filter((s) => s.id !== user.id))}
         />
         <FormMessage error={state.error} message={state.message} />
-        <button type="submit" disabled={pending || selected.length === 0} className={`${buttonClass} self-start`}>
+        <button type="submit" disabled={pending || selected.length === 0} className={buttonClass}>
           Add to group
         </button>
       </form>

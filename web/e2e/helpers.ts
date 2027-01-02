@@ -112,8 +112,8 @@ export async function submitLogin(page: Page, user: TestUser) {
   await page.getByRole("button", { name: "Log in" }).click();
 }
 
-// Logs in and waits for the start page, so the cookie is set before the test goes on
+// Logs in and waits for the conversations (the start page), so the cookie is set before the test goes on
 export async function logInViaForm(page: Page, user: TestUser) {
   await submitLogin(page, user);
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/conversations");
 }

@@ -5,11 +5,14 @@ import { SignupForm } from "./signup-form";
 export default function SignupPage() {
   return (
     <main className={cardClass}>
-      <h1 className="text-2xl font-semibold">Sign up</h1>
+      <header>
+        <h1 className="text-2xl font-bold">Sign up</h1>
+        <p className="mt-1 text-sm text-muted">Create an account to start chatting.</p>
+      </header>
       <SignupForm />
-      <p className="text-sm">
+      <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="underline">
+        <Link href="/login" className="font-semibold text-foreground hover:underline">
           Log in
         </Link>
       </p>

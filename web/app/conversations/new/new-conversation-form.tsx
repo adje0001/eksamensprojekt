@@ -22,8 +22,8 @@ export function NewConversationForm({ currentUserId }: { currentUserId: number }
         onAdd={(user) => setSelected([...selected, user])}
       />
 
-      <form action={formAction} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium">With</h2>
+      <form action={formAction} className="flex flex-col gap-4">
+        <h2 className="text-lg font-bold">With</h2>
         <SelectedPeople
           people={selected}
           name="participantIds"
