@@ -134,7 +134,7 @@ test.describe("profile", () => {
     await createUserViaApi(request, user);
     await logInViaForm(page, user);
 
-    await page.getByRole("link", { name: "Edit profile" }).click();
+    await page.getByRole("link", { name: "Profile" }).click();
     await expect(page.getByLabel("Email")).toHaveValue(user.email);
     await page.getByLabel("First name").fill("Annie");
     await page.getByRole("button", { name: "Save changes" }).click();
@@ -188,4 +188,22 @@ test.describe("profile", () => {
     await expect(page).toHaveURL("/login");
     await expect(page.getByText("Your account has been deleted.")).not.toBeVisible();
   });
+});
+
+test("8c. the top bar shows where the user is, and leads from the profile back to the conversations", async ({
+  page,
+  request,
+}) => {
+  const user = track(newUser());
+  await createUserViaApi(request, user);
+  await logInViaForm(page, user);
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Profile" }).click();
+  await expect(page).toHaveURL("/profile");
+  await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "true");
+
+  await nav.getByRole("link", { name: "Conversations" }).click();
+  await expect(page).toHaveURL("/conversations");
+  await expect(nav.getByRole("link", { name: "Conversations" })).toHaveAttribute("aria-current", "true");
 });

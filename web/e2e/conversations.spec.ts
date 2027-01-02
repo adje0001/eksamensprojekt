@@ -9,8 +9,6 @@ test.describe("conversations", () => {
     try {
       await logInViaForm(page, user);
 
-      await page.getByRole("link", { name: "View conversations" }).click();
-
       await expect(page).toHaveURL("/conversations");
       await expect(
         page.getByRole("heading", {
@@ -75,12 +73,12 @@ test.describe("conversations", () => {
       await page.goto("/conversations");
 
       await expect(
-        page.getByRole("heading", {
+        page.getByRole("link", {
           name: "Eksamensgruppen",
         }),
       ).toBeVisible();
 
-      await expect(page.getByText("Group conversation", { exact: true })).toBeVisible();
+      await expect(page.getByText("Group", { exact: true })).toBeVisible();
     } finally {
       if (accessToken && conversationId) {
         await request.delete(`${API_URL}/conversations/${conversationId}`, {

@@ -8,14 +8,17 @@ import { LoginForm } from "./login-form";
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className={cardClass}>
-      <h1 className="text-2xl font-semibold">Log in</h1>
+      <header>
+        <h1 className="text-2xl font-bold">Log in</h1>
+        <p className="mt-1 text-sm text-muted">Welcome back. Log in to see your conversations.</p>
+      </header>
       <Suspense>
         <Notice searchParams={searchParams} />
       </Suspense>
       <LoginForm />
-      <p className="text-sm">
+      <p className="text-center text-sm text-muted">
         No account yet?{" "}
-        <Link href="/signup" className="underline">
+        <Link href="/signup" className="font-semibold text-foreground hover:underline">
           Sign up
         </Link>
       </p>

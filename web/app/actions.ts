@@ -54,7 +54,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!res.ok) return { error: errorMessage(res.data), values: { email } };
 
   await setToken(res.data.accessToken);
-  redirect("/");
+  redirect("/conversations");
 }
 
 export async function logout() {
@@ -128,6 +128,8 @@ export async function createConversation(_prev: FormState, formData: FormData): 
   if (!res.ok) return { error: errorMessage(res.data), values: { title } };
 
   const conversation: Conversation = res.data;
+  // The list is in a layout, which stays as it is on a redirect, so ask for a new one
+  refresh();
   redirect(`/conversations/${conversation.id}`);
 }
 
@@ -182,6 +184,7 @@ export async function deleteConversation(conversationId: number): Promise<FormSt
   if (res.status === 401) redirect("/login");
   if (!res.ok) return { error: errorMessage(res.data) };
 
+  refresh();
   redirect("/conversations");
 }
 
@@ -192,6 +195,7 @@ export async function moderateDeleteConversation(conversationId: number): Promis
   if (res.status === 401) redirect("/login");
   if (!res.ok) return { error: errorMessage(res.data) };
 
+  refresh();
   redirect("/conversations");
 }
 

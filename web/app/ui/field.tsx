@@ -14,8 +14,8 @@ export function Field({
   autoComplete?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-medium">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={name} className="text-sm font-semibold">
         {label}
       </label>
       <input
@@ -34,27 +34,33 @@ export function Field({
 export function FormMessage({ error, message }: { error?: string; message?: string }) {
   if (error)
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         {error}
       </p>
     );
   if (message)
     return (
-      <p aria-live="polite" className="text-sm text-green-700">
+      <p aria-live="polite" className="text-sm text-success">
         {message}
       </p>
     );
   return null;
 }
 
-export const buttonClass =
-  "rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900";
+const buttonBase = "rounded-xl px-4 py-2.5 text-center font-semibold disabled:opacity-40";
 
-export const cardClass = "mx-auto flex w-full max-w-sm flex-col gap-4 p-8";
+export const buttonClass = `${buttonBase} bg-primary text-white enabled:hover:opacity-85`;
 
-// Same as cardClass, but wider for the conversation pages
-export const pageClass = "mx-auto flex w-full max-w-2xl flex-col gap-4 p-8";
+export const secondaryButtonClass = `${buttonBase} bg-surface enabled:hover:bg-border`;
 
-export const dangerButtonClass = "rounded border border-red-600 px-4 py-2 font-medium text-red-600 disabled:opacity-50";
+export const dangerButtonClass = `${buttonBase} bg-danger text-white enabled:hover:opacity-85`;
 
-export const inputClass = "rounded border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
+// Small actions inside a row or under a message: Add, Remove, Edit, Save
+export const textButtonClass = "text-sm font-semibold hover:underline disabled:no-underline disabled:opacity-40";
+
+// Login and signup: a narrow column in the middle of the screen
+export const cardClass = "m-auto flex w-full max-w-sm flex-col gap-5 p-6";
+
+export const pageClass = "mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8";
+
+export const inputClass = "min-w-0 rounded-xl border border-border bg-surface px-3.5 py-2.5 placeholder:text-muted";

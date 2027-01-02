@@ -1,27 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The same colour names as the mobile app (mobile/src/components/form.tsx). Each one becomes a Tailwind class: bg-surface, text-muted, border-border.
+   Light mode only. */
+@theme {
+  --color-background: #ffffff; /* white */
+  --color-surface: #f4f4f5; /* zinc-100 */
+  --color-border: #e4e4e7; /* zinc-200 */
+  --color-foreground: #18181b; /* zinc-900 */
+  --color-muted: #71717a; /* zinc-500 */
+  --color-primary: #2563eb; /* blue-600: buttons and your own messages */
+  --color-primary-soft: #dbeafe; /* blue-100: avatars */
+  --color-danger: #dc2626; /* red-600 */
+  --color-success: #15803d; /* green-700, dark enough to read as small text */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-foreground);
   /* Geist, loaded in layout.tsx. The template used Arial here, which hid Geist */
   font-family: var(--font-sans), sans-serif;
+}
+
+/* Tailwind gives buttons the normal arrow cursor */
+button:enabled,
+summary {
+  cursor: pointer;
 }
