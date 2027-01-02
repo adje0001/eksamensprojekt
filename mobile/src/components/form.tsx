@@ -14,7 +14,7 @@ import {
 
 // The iOS header is see-through and the screen starts behind it. "automatic" moves the content
 // down below the header, so the first field is not hidden under it. With onRefresh the user
-// can pull down to load again (there are no realtime updates in the app yet).
+// can pull down to load again.
 export function Screen({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<void> }) {
   const [refreshing, setRefreshing] = useState(false);
 
@@ -77,16 +77,17 @@ export function Button({
   );
 }
 
-// The same zinc colours as the web app's Tailwind classes, so the two apps look alike
+// The same colours as the web app (web/app/globals.css), so the two apps look alike
 export const colors = {
   background: "#ffffff", // white
   surface: "#f4f4f5", // zinc-100
   border: "#e4e4e7", // zinc-200
   text: "#18181b", // zinc-900
   muted: "#71717a", // zinc-500
-  primary: "#18181b", // zinc-900
+  primary: "#2563eb", // blue-600: buttons and your own messages
+  primarySoft: "#dbeafe", // blue-100: avatars
   danger: "#dc2626", // red-600
-  success: "#16a34a", // green-600
+  success: "#15803d", // green-700, dark enough to read as small text
 };
 
 export const styles = StyleSheet.create({
@@ -112,10 +113,21 @@ export const styles = StyleSheet.create({
   disabled: { opacity: 0.4 },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   link: { color: colors.muted, textAlign: "center", paddingVertical: 8 },
-  textButton: { color: colors.text, fontWeight: "600" },
+  textButton: { color: colors.primary, fontSize: 16, fontWeight: "600" },
+  intro: { fontSize: 16, color: colors.muted },
   heading: { fontSize: 22, fontWeight: "700", color: colors.text },
   small: { fontSize: 12, color: colors.muted },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
-  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 4 },
-  mine: { alignSelf: "flex-end", backgroundColor: colors.primary },
+  person: { flexDirection: "row", alignItems: "center", gap: 12 },
+  personName: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.text },
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Stands apart at the bottom, so it is not pressed by mistake
+  dangerZone: { marginTop: "auto", paddingTop: 24, gap: 8, borderTopWidth: 1, borderTopColor: colors.border },
 });

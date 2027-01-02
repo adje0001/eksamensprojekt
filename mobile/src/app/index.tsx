@@ -1,6 +1,8 @@
 import { Link, useFocusEffect } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Avatar } from "@/components/avatar";
 import { colors, FormMessage, Screen, styles } from "@/components/form";
 import { errorMessage } from "@/lib/api";
 import { useApi, useRealtime, useSession } from "@/lib/session";
@@ -43,12 +45,14 @@ export default function Home() {
       )}
       <FormMessage error={error} />
 
-      <Text style={styles.heading}>Conversations</Text>
-      <Link href="/conversations/new" asChild>
-        <Pressable style={styles.button}>
-          <Text style={styles.buttonText}>New conversation</Text>
-        </Pressable>
-      </Link>
+      <View style={styles.row}>
+        <Text style={styles.heading}>Conversations</Text>
+        <Link href="/conversations/new" asChild>
+          <Pressable accessibilityRole="button" accessibilityLabel="New conversation" style={styles.roundButton}>
+            <SymbolView name={{ ios: "plus", android: "add" }} tintColor="#fff" size={22} />
+          </Pressable>
+        </Link>
+      </View>
 
       {conversations?.length === 0 && <Text style={home.empty}>No conversations yet.</Text>}
       {conversations?.map((conversation) => {
@@ -56,14 +60,13 @@ export default function Home() {
         return (
           <Link key={conversation.id} href={`/conversations/${conversation.id}`} asChild>
             <Pressable style={home.item}>
-              <View style={home.avatar}>
-                <Text style={home.avatarText}>{title[0].toUpperCase()}</Text>
-              </View>
+              <Avatar name={title} />
               <View style={home.itemText}>
-                <Text style={home.title}>{title}</Text>
+                <Text style={home.title} numberOfLines={1}>
+                  {title}
+                </Text>
                 <Text style={styles.small}>{conversation.isGroup ? "Group" : "Direct"}</Text>
               </View>
-              <Text style={home.chevron}>›</Text>
             </Pressable>
           </Link>
         );
@@ -74,18 +77,7 @@ export default function Home() {
 
 const home = StyleSheet.create({
   empty: { color: colors.muted, textAlign: "center", paddingVertical: 24 },
-  // One style object: Link asChild does not accept a list of styles
-  item: { ...styles.card, flexDirection: "row", alignItems: "center", gap: 12 },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: "#fff", fontSize: 18, fontWeight: "700" },
+  item: { ...styles.person, paddingVertical: 4 },
   itemText: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: "600", color: colors.text },
-  chevron: { fontSize: 24, color: colors.muted },
 });

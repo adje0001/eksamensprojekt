@@ -1,5 +1,5 @@
 import { Alert } from "react-native";
-import { fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 import { ada, alan, apiReplies, apiRequests, grace, loggedInAsAda } from "@/testing/app";
 
 const adaPublic = { id: ada.id, firstName: ada.firstName, lastName: ada.lastName };
@@ -46,6 +46,21 @@ async function openGroup(conversation = group, messages = [message("1", 2, "Hi A
   await screen.findByLabelText("Message");
 }
 
+// Opens "Details" from the header of the open conversation
+async function openDetails(conversation = group) {
+  await openGroup(conversation);
+  await fireEvent.press(screen.getByText("Details"));
+  await screen.findByText("People");
+}
+
+// Hold a message down and press this button in the menu that opens
+async function holdAndPress(messageText: string, buttonText: string) {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  await fireEvent(screen.getByText(messageText), "longPress");
+  const buttons = alert.mock.lastCall?.[2];
+  await act(async () => buttons?.find((button) => button.text === buttonText)?.onPress?.());
+}
+
 describe("conversation list", () => {
   it("lists the user's conversations", async () => {
     await loggedInAsAda([direct, group]);
@@ -71,7 +86,7 @@ describe("conversation list", () => {
 describe("new conversation", () => {
   async function searchAndAdd(...users: (typeof alan)[]) {
     await loggedInAsAda();
-    await fireEvent.press(await screen.findByText("New conversation"));
+    await fireEvent.press(await screen.findByLabelText("New conversation"));
     // Ada is in the results too, but she is the creator, so the screen hides her
     apiReplies("GET /users?search=a", 200, [ada, ...users]);
     await fireEvent.changeText(await screen.findByLabelText("Find people"), "a");
@@ -126,8 +141,15 @@ describe("conversation", () => {
     await openGroup();
 
     expect(screen.getByText("Hi Ada")).toBeOnTheScreen();
-    expect(screen.getByText(/Alan Turing ·/)).toBeOnTheScreen();
-    expect(screen.getByText(/You ·/)).toBeOnTheScreen();
+    expect(screen.getByText("Alan Turing")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^You, .*: Hi Alan$/)).toBeOnTheScreen();
+  });
+
+  it("shows the name once for messages in a row from the same person", async () => {
+    await openGroup(group, [message("1", 2, "Hi Ada"), message("2", 2, "Are you there?")]);
+
+    expect(screen.getByText("Are you there?")).toBeOnTheScreen();
+    expect(screen.getAllByText("Alan Turing")).toHaveLength(1);
   });
 
   it("shows the API's error when the user is not a participant", async () => {
@@ -171,21 +193,23 @@ describe("conversation", () => {
     apiReplies("PATCH /conversations/6/messages/2", 200, message("2", 1, "Hi Alan!"));
     apiReplies("GET /conversations/6/messages", 200, [message("1", 2, "Hi Ada"), message("2", 1, "Hi Alan!")]);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Edit" }));
+    await fireEvent.changeText(screen.getByLabelText("Message"), "Half-written");
+    await holdAndPress("Hi Alan", "Edit");
     await fireEvent.changeText(screen.getByLabelText("Edit message"), "Hi Alan!");
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Hi Alan!")).toBeOnTheScreen();
     expect(apiRequests("PATCH /conversations/6/messages/2")[0].body).toEqual({ body: "Hi Alan!" });
+    // What the user was writing before is still there
+    expect(screen.getByLabelText("Message")).toHaveDisplayValue("Half-written");
   });
 
   it("deletes the user's own message", async () => {
     await openGroup();
-    confirmAlerts();
     apiReplies("DELETE /conversations/6/messages/2", 204);
     apiReplies("GET /conversations/6/messages", 200, [message("1", 2, "Hi Ada")]);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Delete" }));
+    await holdAndPress("Hi Alan", "Delete");
 
     expect(await screen.findByText("Hi Ada")).toBeOnTheScreen();
     expect(screen.queryByText("Hi Alan")).toBeNull();
@@ -194,19 +218,23 @@ describe("conversation", () => {
   it("only lets the sender edit or delete a message", async () => {
     await openGroup(group, [message("1", 2, "Hi Ada")]);
 
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    alert.mockClear();
+    await fireEvent(screen.getByText("Hi Ada"), "longPress");
+
+    expect(alert).not.toHaveBeenCalled();
   });
 
   it("only lets the creator rename or delete the conversation", async () => {
-    await openGroup(group);
+    await openDetails();
 
+    expect(screen.getByText("Only the person who created the group can rename it.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete conversation" })).toBeNull();
   });
 
   it("lets the creator rename the group", async () => {
-    await openGroup(myGroup);
+    await openDetails(myGroup);
     apiReplies("PATCH /conversations/6", 200, { ...myGroup, title: "Exam group" });
 
     await fireEvent.changeText(screen.getByLabelText("Group title"), "Exam group");
@@ -217,7 +245,7 @@ describe("conversation", () => {
   });
 
   it("lets the creator delete the conversation and goes back to the list", async () => {
-    await openGroup(myGroup);
+    await openDetails(myGroup);
     confirmAlerts();
     apiReplies("DELETE /conversations/6", 204);
     apiReplies("GET /conversations", 200, []);
@@ -228,11 +256,24 @@ describe("conversation", () => {
   });
 });
 
+describe("details", () => {
+  it("is not offered in a direct conversation the user did not create", async () => {
+    const fromAlan = { ...direct, createdById: 2 };
+    apiReplies("GET /conversations/5", 200, fromAlan);
+    apiReplies("GET /conversations/5/messages", 200, []);
+    await loggedInAsAda([fromAlan]);
+    await fireEvent.press(await screen.findByText("Alan Turing"));
+
+    expect(await screen.findByLabelText("Message")).toBeOnTheScreen();
+    expect(screen.queryByText("Details")).toBeNull();
+  });
+});
+
 describe("add people to a group", () => {
   const katherine = { id: 4, firstName: "Katherine", lastName: "Johnson" };
 
   async function openAddPeople() {
-    await openGroup();
+    await openDetails();
     await fireEvent.press(screen.getByRole("button", { name: "Add people" }));
     // People already in the group (Ada, Alan, Grace) are hidden from the search
     apiReplies("GET /users?search=a", 200, [ada, alan, grace, katherine]);
@@ -242,12 +283,12 @@ describe("add people to a group", () => {
   }
 
   it("lists the people in a group", async () => {
-    await openGroup();
+    await openDetails();
 
-    expect(screen.getByText("People: You, Alan Turing, Grace Hopper")).toBeOnTheScreen();
+    for (const name of ["You", "Alan Turing", "Grace Hopper"]) expect(screen.getByText(name)).toBeOnTheScreen();
   });
 
-  it("lets any participant add someone, then goes back to the group", async () => {
+  it("lets any participant add someone, then goes back to the details", async () => {
     await openAddPeople();
     expect(screen.queryByLabelText("Add Alan Turing")).toBeNull();
     apiReplies("POST /conversations/6/participants", 201, group);
@@ -255,7 +296,7 @@ describe("add people to a group", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Add to group" }));
 
     expect(apiRequests("POST /conversations/6/participants")[0].body).toEqual({ userIds: [4] });
-    expect(await screen.findByLabelText("Message")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Add people" })).toBeOnTheScreen();
   });
 
   it("shows the API's error and stays on the screen", async () => {

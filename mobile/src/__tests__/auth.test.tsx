@@ -62,7 +62,7 @@ describe("login", () => {
 describe("signup", () => {
   async function fillSignup() {
     await renderApp();
-    await fireEvent.press(screen.getByText("No account? Sign up"));
+    await fireEvent.press(screen.getByText("Sign up"));
     await fireEvent.changeText(await screen.findByLabelText("First name"), "Ada");
     await fireEvent.changeText(screen.getByLabelText("Last name"), "Lovelace");
     await fireEvent.changeText(screen.getByLabelText("Email"), "ada@example.com");

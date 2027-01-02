@@ -1,5 +1,6 @@
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { Text } from "react-native";
 import { Button, Field, FormMessage, Screen, styles } from "@/components/form";
 import { api, errorMessage } from "@/lib/api";
 import { useSession } from "@/lib/session";
@@ -26,6 +27,8 @@ export default function Login() {
 
   return (
     <Screen>
+      <Text style={styles.heading}>Welcome back</Text>
+      <Text style={styles.intro}>Log in to see your conversations.</Text>
       <FormMessage message={created ? "Account created. Log in." : undefined} />
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
       <Field
@@ -38,7 +41,7 @@ export default function Login() {
       <FormMessage error={error} />
       <Button title="Log in" onPress={submit} disabled={pending} />
       <Link href="/signup" style={styles.link}>
-        No account? Sign up
+        No account? <Text style={styles.textButton}>Sign up</Text>
       </Link>
     </Screen>
   );

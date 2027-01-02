@@ -1,5 +1,6 @@
 import { Link, SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { colors, styles } from "@/components/form";
 import { SessionProvider, useSession } from "@/lib/session";
 
@@ -8,9 +9,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <RootNavigator />
-    </SessionProvider>
+    <KeyboardProvider>
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
+    </KeyboardProvider>
   );
 }
 
@@ -33,7 +36,8 @@ function RootNavigator() {
         // A solid header, so content that scrolls up disappears behind it instead of showing through
         headerStyle: { backgroundColor: colors.background },
         headerShadowVisible: true,
-        headerTintColor: colors.text,
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.text },
         contentStyle: { backgroundColor: colors.background },
       }}
     >
@@ -53,6 +57,7 @@ function RootNavigator() {
         <Stack.Screen name="profile" options={{ title: "Profile" }} />
         <Stack.Screen name="conversations/new" options={{ title: "New conversation" }} />
         <Stack.Screen name="conversations/add-people" options={{ title: "Add people" }} />
+        <Stack.Screen name="conversations/details" options={{ title: "Details" }} />
         <Stack.Screen name="conversations/[id]" options={{ title: "Conversation" }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
