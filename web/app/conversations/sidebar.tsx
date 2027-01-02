@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-const sidebarClass =
-  "w-full shrink-0 flex-col gap-4 overflow-y-auto border-border p-4 md:flex md:w-80 md:border-r";
+const sidebarClass = "w-full shrink-0 flex-col gap-4 overflow-y-auto border-border p-4 md:flex md:w-80 md:border-r";
 
 // The list of conversations. Wide screens always show it, next to the open page. Narrow screens
 // have room for one thing at a time, so there it only shows on /conversations itself.
