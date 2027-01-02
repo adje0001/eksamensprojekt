@@ -257,15 +257,30 @@ describe("conversation", () => {
 });
 
 describe("details", () => {
-  it("is not offered in a direct conversation the user did not create", async () => {
+  it("shows the people in a direct conversation, but nothing that only groups have", async () => {
+    apiReplies("GET /conversations/5", 200, direct);
+    apiReplies("GET /conversations/5/messages", 200, []);
+    await loggedInAsAda([direct]);
+    await fireEvent.press(await screen.findByText("Alan Turing"));
+    await fireEvent.press(await screen.findByText("Details"));
+
+    expect(await screen.findByText("People")).toBeOnTheScreen();
+    expect(screen.getByText("You")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Delete conversation" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Add people" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+  });
+
+  it("opens in a direct conversation someone else started, without the delete button", async () => {
     const fromAlan = { ...direct, createdById: 2 };
     apiReplies("GET /conversations/5", 200, fromAlan);
     apiReplies("GET /conversations/5/messages", 200, []);
     await loggedInAsAda([fromAlan]);
     await fireEvent.press(await screen.findByText("Alan Turing"));
+    await fireEvent.press(await screen.findByText("Details"));
 
-    expect(await screen.findByLabelText("Message")).toBeOnTheScreen();
-    expect(screen.queryByText("Details")).toBeNull();
+    expect(await screen.findByText("You")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Delete conversation" })).toBeNull();
   });
 });
 

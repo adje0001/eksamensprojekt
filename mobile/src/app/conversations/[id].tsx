@@ -130,13 +130,11 @@ export default function ConversationScreen() {
       <Stack.Screen
         options={{
           title: conversationTitle(conversation, myId),
-          // A direct conversation the user did not create has nothing to show there
-          headerRight: () =>
-            (conversation.isGroup || conversation.createdById === myId) && (
-              <Link href={`/conversations/details?id=${conversation.id}`} style={styles.textButton}>
-                Details
-              </Link>
-            ),
+          headerRight: () => (
+            <Link href={`/conversations/details?id=${conversation.id}`} style={styles.textButton}>
+              Details
+            </Link>
+          ),
         }}
       />
 
