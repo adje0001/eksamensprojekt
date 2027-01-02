@@ -79,15 +79,16 @@ export default function ConversationDetails() {
         </>
       )}
 
+      <Text style={styles.heading}>People</Text>
+      {conversation.participants.map((person) => (
+        <View key={person.id} style={styles.person}>
+          <Avatar name={fullName(person)} />
+          <Text style={styles.personName}>{person.id === myId ? "You" : fullName(person)}</Text>
+        </View>
+      ))}
+
       {conversation.isGroup && (
         <>
-          <Text style={styles.heading}>People</Text>
-          {conversation.participants.map((person) => (
-            <View key={person.id} style={styles.person}>
-              <Avatar name={fullName(person)} />
-              <Text style={styles.personName}>{person.id === myId ? "You" : fullName(person)}</Text>
-            </View>
-          ))}
           <Button title="Add people" onPress={() => router.push(`/conversations/add-people?id=${id}`)} secondary />
           {!isCreator && <Text style={styles.small}>Only the person who created the group can rename it.</Text>}
         </>
