@@ -224,15 +224,17 @@ Evidence: `mobile/src/__tests__/` (API mocked). Nothing tests the phone against 
 | T-08 | Reverse proxy with HTTPS in front of `web` and `api` | Done |
 | T-09 | Admin role with role-based access | Done (#54) |
 | T-10 | Clean up the duplicate conversation list and update the docs | In review (list removed in #45, docs in #55) |
+| T-11 | Better UI and navigation in the web app | In review (#82) |
+| T-12 | Better UI in the mobile app, matching the web app | In review (#86) |
 
 ## 6. Setting up the board
 
-The board: https://github.com/users/adje0001/projects/1 (public). Issue #18 is US-01 and US-02, #56 to #70 are US-03 to US-17, and #71 to #80 are T-01 to T-10.
+The board: https://github.com/users/adje0001/projects/1 (public). Issue #18 is US-01 and US-02, #56 to #70 are US-03 to US-17, and #71 to #80 are T-01 to T-10, #83 is T-11 and #85 is T-12.
 
 Instructions for the person or agent that creates the GitHub Project.
 
 1. Columns: Backlog, To do, In progress, In review, Done.
-2. One issue per story (US-01 to US-17) and task (T-01 to T-10). Use the ID and title as the issue title, and copy the story and acceptance tests into the body.
+2. One issue per story (US-01 to US-17) and task (T-01 to T-12). Use the ID and title as the issue title, and copy the story and acceptance tests into the body.
 3. Labels: `must`, `should`, `could`, `api`, `web`, `mobile`, `docs`.
 4. Set each status from the tables above, then check it against `main`. For finished work, add the line "Recorded on 29 December after the work was finished" and links to the pull requests that did it.
 5. Issue #18 already covers US-01 and US-02. Link it, do not duplicate it.
