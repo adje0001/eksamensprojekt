@@ -223,9 +223,9 @@ Evidence: `mobile/src/__tests__/` (API mocked). Nothing tests the phone against 
 | T-07 | Deploy the chat version to production | Done |
 | T-08 | Reverse proxy with HTTPS in front of `web` and `api` | Done |
 | T-09 | Admin role with role-based access | Done (#54) |
-| T-10 | Clean up the duplicate conversation list and update the docs | In review (list removed in #45, docs in #55) |
-| T-11 | Better UI and navigation in the web app | In review (#82) |
-| T-12 | Better UI in the mobile app, matching the web app | In review (#86) |
+| T-10 | Clean up the duplicate conversation list and update the docs | Done (list removed in #45, docs in #55) |
+| T-11 | Better UI and navigation in the web app | Done (#82) |
+| T-12 | Better UI in the mobile app, matching the web app | Done (#86) |
 
 ## 6. Setting up the board
 
